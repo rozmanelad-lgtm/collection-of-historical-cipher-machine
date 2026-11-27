@@ -124,3 +124,31 @@ def test_bool_checkbox_saves(hub, tmp_path):
     assert isinstance(box, QCheckBox)
     box.setChecked(True)
     assert hub.settings["text.ru_keep_yo"] is True and saved(tmp_path)["text.ru_keep_yo"] is True
+
+
+def test_try_tab_roundtrip_and_manual_key(qapp, tmp_path, monkeypatch):
+    from PyQt6.QtWidgets import QMessageBox
+    warnings = []
+    monkeypatch.setattr(QMessageBox, "warning", lambda *args: warnings.append(args[2]))
+    window = MainWindow(Settings.load(user_dir=tmp_path))
+    tab = window.pages[8]
+    for index in range(tab.cipher.count() - 1):          # все эталоны
+        tab.cipher.setCurrentIndex(index)
+        tab.plain.setPlainText("Встреча завтра у моста в полдень")
+        tab.encrypt()
+        tab.plain.setPlainText("")
+        tab.decrypt()
+        assert tab.plain.toPlainText() == "ВСТРЕЧАЗАВТРАУМОСТАВПОЛДЕНЬ", tab.cipher.currentText()
+    tab.chain.setText("A1(7)")
+    tab.rebuild()
+    tab.keys.item(0, 1).setText("ключевое слово: КРИПТОС")
+    tab.plain.setPlainText("абв")
+    tab.encrypt()
+    assert tab.cipher_text.toPlainText() == "КРИ"            # смешанный алфавит начинается с ключа
+    tab.keys.item(0, 1).setText("что-то не то")
+    tab.encrypt()
+    assert warnings and "ключевое слово" in warnings[-1]
+    tab.chain.setText("A8(5)")                               # гамма на буквах — не годится
+    tab.rebuild()
+    assert "не годится" in tab.summary.text()
+    window.close()

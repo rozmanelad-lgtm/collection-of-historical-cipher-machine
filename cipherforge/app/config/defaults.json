@@ -21,7 +21,53 @@
     "order": {
       "last_stage_transposition": false,
       "max_consecutive_transpositions": 0
-    }
+    },
+    "ops": {
+      "A1": {
+        "enabled": true
+      },
+      "A2": {
+        "enabled": true
+      },
+      "A3": {
+        "enabled": true
+      },
+      "A4": {
+        "enabled": true
+      },
+      "A5": {
+        "enabled": true
+      },
+      "A6": {
+        "enabled": true
+      },
+      "A7": {
+        "enabled": true
+      },
+      "A8": {
+        "enabled": true
+      },
+      "A9": {
+        "enabled": true
+      },
+      "A10": {
+        "enabled": true
+      },
+      "A11": {
+        "enabled": true
+      },
+      "A12": {
+        "enabled": true
+      },
+      "A13": {
+        "enabled": true
+      },
+      "A14": {
+        "enabled": true
+      }
+    },
+    "required_ops": [],
+    "forbidden_ops": []
   },
   "mode_b": {
     "max_stages": 6,
@@ -207,7 +253,30 @@
     "max_material_chars": 40,
     "min_keyspace_bits": 80,
     "keyspace_mode": "hard",
-    "derive_subkeys": false
+    "derive_subkeys": false,
+    "keyword_length": [
+      5,
+      10
+    ],
+    "period_range": [
+      3,
+      10
+    ],
+    "width_range": [
+      4,
+      12
+    ],
+    "seed_length": [
+      5,
+      10
+    ],
+    "rails_range": [
+      2,
+      8
+    ],
+    "indicator_length": 5,
+    "chain_lag_a": 0,
+    "chain_lag_b": 0
   },
   "ga": {
     "population": 100,

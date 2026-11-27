@@ -51,6 +51,7 @@ import lzma
 import math
 import os
 import re
+import secrets
 import sys
 import tempfile
 import time
@@ -67,7 +68,7 @@ from typing import Any
 import numpy as np
 from PyQt6.QtCore import QObject, QThread, QUrl, Qt, pyqtSignal
 from PyQt6.QtGui import QDesktopServices
-from PyQt6.QtWidgets import QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMainWindow, QMessageBox, QProgressDialog, QPushButton, QScrollArea, QSpinBox, QTabWidget, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMainWindow, QMessageBox, QPlainTextEdit, QProgressDialog, QPushButton, QScrollArea, QSpinBox, QTabWidget, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget
 from numba import njit
 
 
@@ -212,7 +213,53 @@ _TEXT_RESOURCES = {
     "order": {
       "last_stage_transposition": false,
       "max_consecutive_transpositions": 0
-    }
+    },
+    "ops": {
+      "A1": {
+        "enabled": true
+      },
+      "A2": {
+        "enabled": true
+      },
+      "A3": {
+        "enabled": true
+      },
+      "A4": {
+        "enabled": true
+      },
+      "A5": {
+        "enabled": true
+      },
+      "A6": {
+        "enabled": true
+      },
+      "A7": {
+        "enabled": true
+      },
+      "A8": {
+        "enabled": true
+      },
+      "A9": {
+        "enabled": true
+      },
+      "A10": {
+        "enabled": true
+      },
+      "A11": {
+        "enabled": true
+      },
+      "A12": {
+        "enabled": true
+      },
+      "A13": {
+        "enabled": true
+      },
+      "A14": {
+        "enabled": true
+      }
+    },
+    "required_ops": [],
+    "forbidden_ops": []
   },
   "mode_b": {
     "max_stages": 6,
@@ -398,7 +445,30 @@ _TEXT_RESOURCES = {
     "max_material_chars": 40,
     "min_keyspace_bits": 80,
     "keyspace_mode": "hard",
-    "derive_subkeys": false
+    "derive_subkeys": false,
+    "keyword_length": [
+      5,
+      10
+    ],
+    "period_range": [
+      3,
+      10
+    ],
+    "width_range": [
+      4,
+      12
+    ],
+    "seed_length": [
+      5,
+      10
+    ],
+    "rails_range": [
+      2,
+      8
+    ],
+    "indicator_length": 5,
+    "chain_lag_a": 0,
+    "chain_lag_b": 0
   },
   "ga": {
     "population": 100,
@@ -961,6 +1031,213 @@ _TEXT_RESOURCES = {
     "level": "advanced",
     "tab": "methods",
     "group": "methods.mode_a"
+  },
+  "mode_a.ops.A1.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A2.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A3.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A4.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A5.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A6.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A7.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A8.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A9.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A10.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A11.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A12.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A13.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A14.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.required_ops": {
+    "type": "multichoice",
+    "choices": [
+      "A1",
+      "A2",
+      "A3",
+      "A4",
+      "A5",
+      "A6",
+      "A7",
+      "A8",
+      "A9",
+      "A10",
+      "A11",
+      "A12",
+      "A13",
+      "A14"
+    ],
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.forbidden_ops": {
+    "type": "multichoice",
+    "choices": [
+      "A1",
+      "A2",
+      "A3",
+      "A4",
+      "A5",
+      "A6",
+      "A7",
+      "A8",
+      "A9",
+      "A10",
+      "A11",
+      "A12",
+      "A13",
+      "A14"
+    ],
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "keys.keyword_length": {
+    "type": "int_list",
+    "min_items": 2,
+    "max_items": 2,
+    "range": true,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.keys",
+    "min": 2,
+    "max": 26
+  },
+  "keys.period_range": {
+    "type": "int_list",
+    "min_items": 2,
+    "max_items": 2,
+    "range": true,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.keys",
+    "min": 2,
+    "max": 40
+  },
+  "keys.width_range": {
+    "type": "int_list",
+    "min_items": 2,
+    "max_items": 2,
+    "range": true,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.keys",
+    "min": 2,
+    "max": 40
+  },
+  "keys.seed_length": {
+    "type": "int_list",
+    "min_items": 2,
+    "max_items": 2,
+    "range": true,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.keys",
+    "min": 2,
+    "max": 30
+  },
+  "keys.rails_range": {
+    "type": "int_list",
+    "min_items": 2,
+    "max_items": 2,
+    "range": true,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.keys",
+    "min": 2,
+    "max": 30
+  },
+  "keys.indicator_length": {
+    "type": "int",
+    "min": 2,
+    "max": 10,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.keys"
+  },
+  "keys.chain_lag_a": {
+    "type": "int",
+    "min": 0,
+    "max": 30,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.keys"
+  },
+  "keys.chain_lag_b": {
+    "type": "int",
+    "min": 0,
+    "max": 30,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.keys"
   },
   "mode_b.max_stages": {
     "type": "int",
@@ -2346,8 +2623,8 @@ _TEXT_RESOURCES = {
       "text": "Таблица найденных шифров и эталонов с сортировкой; описания и экспорт .txt/.pdf (этап 8)."
     },
     "try": {
-      "stage": 3,
-      "text": "Выбор шифра, ключ (ввести или «Новый ключ»), текст; «Зашифровать» и «Расшифровать» с промежуточными результатами по этапам."
+      "stage": 0,
+      "text": "Испытайте любой шифр: эталон, свою цепочку из операций A1–A14 или (после поиска) найденный шифр. Ключ можно получить кнопкой «Новый ключ» или вписать вручную. Промежуточные результаты видны по этапам."
     },
     "help": {
       "stage": 7,
@@ -2389,7 +2666,9 @@ _TEXT_RESOURCES = {
     "corpora.text": "Очистка текста",
     "corpora.corpus": "Корпуса",
     "corpora.lm": "Языковая модель",
-    "results.report": "Описания шифров"
+    "results.report": "Описания шифров",
+    "methods.ops": "Операции режима A",
+    "methods.keys": "Ключи"
   },
   "levels": {
     "basic": "Основная",
@@ -3072,6 +3351,102 @@ _TEXT_RESOURCES = {
     "report.time_lengths": {
       "label": "Длины для оценки времени",
       "tip": "Для каких длин сообщения указывать примерное время шифрования вручную. По умолчанию 100, 200 и 500 букв."
+    },
+    "mode_a.ops.A1.enabled": {
+      "label": "A1 Простая замена по смешанному алфавиту",
+      "tip": "Можно ли использовать операцию «Простая замена по смешанному алфавиту» в шифрах режима A. По умолчанию включена."
+    },
+    "mode_a.ops.A2.enabled": {
+      "label": "A2 Виженер / Бофор / вариант Бофора",
+      "tip": "Можно ли использовать операцию «Виженер / Бофор / вариант Бофора» в шифрах режима A. По умолчанию включена."
+    },
+    "mode_a.ops.A3.enabled": {
+      "label": "A3 Автоключ по открытому тексту",
+      "tip": "Можно ли использовать операцию «Автоключ по открытому тексту» в шифрах режима A. По умолчанию включена."
+    },
+    "mode_a.ops.A4.enabled": {
+      "label": "A4 Омофоническая замена (коды 00–99)",
+      "tip": "Можно ли использовать операцию «Омофоническая замена (коды 00–99)» в шифрах режима A. По умолчанию включена."
+    },
+    "mode_a.ops.A5.enabled": {
+      "label": "A5 Квадрат Полибия",
+      "tip": "Можно ли использовать операцию «Квадрат Полибия» в шифрах режима A. По умолчанию включена."
+    },
+    "mode_a.ops.A6.enabled": {
+      "label": "A6 Таблица с пропусками",
+      "tip": "Можно ли использовать операцию «Таблица с пропусками» в шифрах режима A. По умолчанию включена."
+    },
+    "mode_a.ops.A7.enabled": {
+      "label": "A7 Бифид/трифид (дробление)",
+      "tip": "Можно ли использовать операцию «Бифид/трифид (дробление)» в шифрах режима A. По умолчанию включена."
+    },
+    "mode_a.ops.A8.enabled": {
+      "label": "A8 Цифровая гамма (цепное сложение)",
+      "tip": "Можно ли использовать операцию «Цифровая гамма (цепное сложение)» в шифрах режима A. По умолчанию включена."
+    },
+    "mode_a.ops.A9.enabled": {
+      "label": "A9 Перестановка по столбцам",
+      "tip": "Можно ли использовать операцию «Перестановка по столбцам» в шифрах режима A. По умолчанию включена."
+    },
+    "mode_a.ops.A10.enabled": {
+      "label": "A10 Нарушенная перестановка (как в VIC)",
+      "tip": "Можно ли использовать операцию «Нарушенная перестановка (как в VIC)» в шифрах режима A. По умолчанию включена."
+    },
+    "mode_a.ops.A11.enabled": {
+      "label": "A11 Маршрутная перестановка",
+      "tip": "Можно ли использовать операцию «Маршрутная перестановка» в шифрах режима A. По умолчанию включена."
+    },
+    "mode_a.ops.A12.enabled": {
+      "label": "A12 Зигзаг (rail fence)",
+      "tip": "Можно ли использовать операцию «Зигзаг (rail fence)» в шифрах режима A. По умолчанию включена."
+    },
+    "mode_a.ops.A13.enabled": {
+      "label": "A13 Перестановка Мышковского",
+      "tip": "Можно ли использовать операцию «Перестановка Мышковского» в шифрах режима A. По умолчанию включена."
+    },
+    "mode_a.ops.A14.enabled": {
+      "label": "A14 Индикатор сообщения",
+      "tip": "Можно ли использовать операцию «Индикатор сообщения» в шифрах режима A. По умолчанию включена."
+    },
+    "mode_a.required_ops": {
+      "label": "Обязательные операции",
+      "tip": "Каждый шифр должен содержать все отмеченные операции. По умолчанию — никаких."
+    },
+    "mode_a.forbidden_ops": {
+      "label": "Запрещённые операции",
+      "tip": "Отмеченные операции не используются (то же, что выключить их выше). По умолчанию — никаких."
+    },
+    "keys.keyword_length": {
+      "label": "Длина ключевого слова, от и до",
+      "tip": "Сколько букв в ключевых словах (для смешанных алфавитов, таблиц, затравок). По умолчанию от 5 до 10."
+    },
+    "keys.period_range": {
+      "label": "Период (Виженер, дробление), от и до",
+      "tip": "Длина периода у шифра Виженера и у дробления. По умолчанию от 3 до 10."
+    },
+    "keys.width_range": {
+      "label": "Ширина таблицы перестановки, от и до",
+      "tip": "Сколько столбцов в таблицах перестановок (длина ключевого слова перестановки). По умолчанию от 4 до 12."
+    },
+    "keys.seed_length": {
+      "label": "Длина числовой затравки, от и до",
+      "tip": "Сколько цифр в затравке цифровой гаммы и цепного сложения. По умолчанию от 5 до 10."
+    },
+    "keys.rails_range": {
+      "label": "Рядов в зигзаге, от и до",
+      "tip": "Число рядов в перестановке «зигзаг». По умолчанию от 2 до 8."
+    },
+    "keys.indicator_length": {
+      "label": "Длина группы-индикатора",
+      "tip": "Сколько символов в случайной группе индикатора сообщения (A14). По умолчанию 5."
+    },
+    "keys.chain_lag_a": {
+      "label": "Цепное сложение: первое расстояние",
+      "tip": "Новая цифра = сумма двух цифр, отстоящих на два расстояния назад. 0 — длина затравки (классика, по умолчанию)."
+    },
+    "keys.chain_lag_b": {
+      "label": "Цепное сложение: второе расстояние",
+      "tip": "Второе расстояние для цепного сложения. 0 — длина затравки минус один (классика, по умолчанию)."
     }
   },
   "choices": {
@@ -3168,6 +3543,38 @@ _TEXT_RESOURCES = {
       "ru": "Русский",
       "en": "English",
       "he": "עברית"
+    },
+    "mode_a.required_ops": {
+      "A1": "A1 Простая замена по смешанному алфавиту",
+      "A2": "A2 Виженер / Бофор / вариант Бофора",
+      "A3": "A3 Автоключ по открытому тексту",
+      "A4": "A4 Омофоническая замена (коды 00–99)",
+      "A5": "A5 Квадрат Полибия",
+      "A6": "A6 Таблица с пропусками",
+      "A7": "A7 Бифид/трифид (дробление)",
+      "A8": "A8 Цифровая гамма (цепное сложение)",
+      "A9": "A9 Перестановка по столбцам",
+      "A10": "A10 Нарушенная перестановка (как в VIC)",
+      "A11": "A11 Маршрутная перестановка",
+      "A12": "A12 Зигзаг (rail fence)",
+      "A13": "A13 Перестановка Мышковского",
+      "A14": "A14 Индикатор сообщения"
+    },
+    "mode_a.forbidden_ops": {
+      "A1": "A1 Простая замена по смешанному алфавиту",
+      "A2": "A2 Виженер / Бофор / вариант Бофора",
+      "A3": "A3 Автоключ по открытому тексту",
+      "A4": "A4 Омофоническая замена (коды 00–99)",
+      "A5": "A5 Квадрат Полибия",
+      "A6": "A6 Таблица с пропусками",
+      "A7": "A7 Бифид/трифид (дробление)",
+      "A8": "A8 Цифровая гамма (цепное сложение)",
+      "A9": "A9 Перестановка по столбцам",
+      "A10": "A10 Нарушенная перестановка (как в VIC)",
+      "A11": "A11 Маршрутная перестановка",
+      "A12": "A12 Зигзаг (rail fence)",
+      "A13": "A13 Перестановка Мышковского",
+      "A14": "A14 Индикатор сообщения"
     }
   },
   "validation": {
@@ -3191,7 +3598,8 @@ _TEXT_RESOURCES = {
     "profile_missing": "Профиль «{name}» не найден",
     "profile_invalid": "Профиль «{name}» содержит ошибки: {reason}",
     "profile_name": "Имя профиля: от 1 до 64 символов, без символов / \\ : * ? \" < > |",
-    "profile_builtin": "Имя «{name}» занято готовым профилем"
+    "profile_builtin": "Имя «{name}» занято готовым профилем",
+    "range": "«{label}»: нужны два целых числа «от» и «до» (от {min} до {max}), первое не больше второго"
   }
 }
 """,
@@ -4417,6 +4825,9 @@ class Schema:
         result = [int(v) for v in value]
         if spec.get("increasing") and any(a >= b for a, b in zip(result, result[1:])):
             raise SettingsError(t("validation", "increasing", label=label))
+        if spec.get("range") and (len(result) != 2 or result[0] > result[1]):
+            raise SettingsError(t("validation", "range", label=label,
+                                  min=format_number(spec["min"]), max=format_number(spec["max"])))
         return result
 
     @staticmethod
@@ -4764,6 +5175,1058 @@ def grids_for(alphabet: Alphabet, settings=None) -> Grids:
 
 
 # ============================================================================
+# app/core/keys.py — Ключевые процедуры (SPEC.md, раздел 11): то, что человек делает с ключевым словом.
+# ============================================================================
+
+def mixed_alphabet(keyword: list[int] | np.ndarray, size: int) -> np.ndarray:
+    """Смешанный алфавит: коды символов в порядке «буквы слова, затем остальные»."""
+    seen, order = set(), []
+    for code in keyword:
+        code = int(code)
+        if 0 <= code < size and code not in seen:
+            seen.add(code)
+            order.append(code)
+    order += [code for code in range(size) if code not in seen]
+    return np.asarray(order, dtype=np.int32)
+
+
+def column_order(keyword: list[int] | np.ndarray) -> np.ndarray:
+    """Порядок чтения столбцов: order[k] — столбец, который читается k-м."""
+    ranked = sorted(range(len(keyword)), key=lambda j: (int(keyword[j]), j))
+    return np.asarray(ranked, dtype=np.int32)
+
+
+def myszkowski_labels(keyword: list[int] | np.ndarray) -> np.ndarray:
+    """Номера столбцов для перестановки Мышковского (повторы букв — общий номер)."""
+    distinct = sorted(set(int(c) for c in keyword))
+    rank = {code: i for i, code in enumerate(distinct)}
+    return np.asarray([rank[int(c)] for c in keyword], dtype=np.int32)
+
+
+@njit(cache=True)
+def chain_addition(seed, length, modulus, lag_a, lag_b):
+    """Поток цепного сложения (без самой затравки): d[i] = (d[i−a] + d[i−b]) mod m."""
+    s = seed.shape[0]
+    digits = np.empty(s + length, dtype=np.int32)
+    for i in range(s):
+        digits[i] = seed[i]
+    for i in range(s, s + length):
+        digits[i] = (digits[i - lag_a] + digits[i - lag_b]) % modulus
+    return digits[s:]
+
+
+def chain_lags(seed_length: int, settings=None) -> tuple[int, int]:
+    """Расстояния для цепного сложения: из настроек или классические (s, s−1)."""
+    a = settings["keys.chain_lag_a"] if settings else 0
+    b = settings["keys.chain_lag_b"] if settings else 0
+    a = a if 0 < a <= seed_length else seed_length
+    b = b if 0 < b <= seed_length else max(1, seed_length - 1)
+    if a == b:
+        b = max(1, a - 1) if a > 1 else a
+    return a, b
+
+
+# ============================================================================
+# app/core/kernels.py — Ядра шифрования на numba: зашифровка и расшифровка массивов кодов (int32).
+# ============================================================================
+
+OP_SUBST, OP_VIG, OP_AUTOKEY, OP_HOMO, OP_POLY, OP_CB, OP_FRAC = 1, 2, 3, 4, 5, 6, 7
+OP_GAMMA, OP_COLUMNAR, OP_DISRUPTED, OP_ROUTE, OP_RAIL, OP_MYSZ, OP_INDICATOR = 8, 9, 10, 11, 12, 13, 14
+P_MAX = 8
+ROUTES = 4      # 0 спираль, 1 змейка по столбцам, 2 диагонали, 3 змейка по строкам
+
+
+# ------------------------------------------------------------------ замены
+
+@njit(cache=True)
+def _subst_enc(x, perm, m):
+    out = np.empty(x.shape[0], np.int32)
+    for i in range(x.shape[0]):
+        v = x[i]
+        out[i] = perm[v] if 0 <= v < m else -1
+    return out
+
+
+@njit(cache=True)
+def _subst_dec(y, perm, m):
+    inv = np.full(m, -1, np.int32)
+    for i in range(m):
+        if 0 <= perm[i] < m:
+            inv[perm[i]] = i
+    out = np.empty(y.shape[0], np.int32)
+    for i in range(y.shape[0]):
+        v = y[i]
+        out[i] = inv[v] if 0 <= v < m else -1
+    return out
+
+
+@njit(cache=True)
+def _vig(x, shifts, m, variant, decrypt):
+    out = np.empty(x.shape[0], np.int32)
+    period = shifts.shape[0]
+    for i in range(x.shape[0]):
+        v = x[i]
+        if v < 0 or v >= m:
+            out[i] = -1
+            continue
+        k = shifts[i % period]
+        if variant == 1:                                  # Бофор: c = k − p (сам себе обратный)
+            out[i] = (k - v) % m
+        elif (variant == 0) != decrypt:                   # Виженер при зашифровке, вариант Бофора при расшифровке
+            out[i] = (v + k) % m
+        else:
+            out[i] = (v - k) % m
+    return out
+
+
+@njit(cache=True)
+def _autokey_enc(x, primer, m):
+    out = np.empty(x.shape[0], np.int32)
+    p = primer.shape[0]
+    for i in range(x.shape[0]):
+        k = primer[i] if i < p else x[i - p]
+        v = x[i]
+        out[i] = (v + k) % m if 0 <= v < m and 0 <= k < m else -1
+    return out
+
+
+@njit(cache=True)
+def _autokey_dec(y, primer, m):
+    out = np.empty(y.shape[0], np.int32)
+    p = primer.shape[0]
+    for i in range(y.shape[0]):
+        k = primer[i] if i < p else out[i - p]
+        v = y[i]
+        out[i] = (v - k) % m if 0 <= v < m and 0 <= k < m else -1
+    return out
+
+
+@njit(cache=True)
+def _homo_enc(x, code_to_sym, m):
+    """Каждый символ по очереди получает свои коды 00–99 (по кругу), код — две цифры."""
+    counts = np.zeros(m, np.int32)
+    for c in range(100):
+        s = code_to_sym[c]
+        if 0 <= s < m:
+            counts[s] += 1
+    starts = np.zeros(m + 1, np.int32)
+    for s in range(m):
+        starts[s + 1] = starts[s] + counts[s]
+    codes = np.empty(starts[m], np.int32)
+    fill = starts[:m].copy()
+    for c in range(100):
+        s = code_to_sym[c]
+        if 0 <= s < m:
+            codes[fill[s]] = c
+            fill[s] += 1
+    used = np.zeros(m, np.int32)
+    out = np.empty(2 * x.shape[0], np.int32)
+    for i in range(x.shape[0]):
+        s = x[i]
+        if s < 0 or s >= m or counts[s] == 0:
+            out[2 * i] = -1
+            out[2 * i + 1] = -1
+            continue
+        code = codes[starts[s] + used[s] % counts[s]]
+        used[s] += 1
+        out[2 * i] = code // 10
+        out[2 * i + 1] = code % 10
+    return out
+
+
+@njit(cache=True)
+def _homo_dec(d, code_to_sym, m):
+    n = d.shape[0] // 2
+    out = np.empty(n, np.int32)
+    for i in range(n):
+        a, b = d[2 * i], d[2 * i + 1]
+        if 0 <= a <= 9 and 0 <= b <= 9:
+            s = code_to_sym[a * 10 + b]
+            out[i] = s if 0 <= s < m else -1
+        else:
+            out[i] = -1
+    return out
+
+
+@njit(cache=True)
+def _poly_enc(x, pos, m, cols):
+    out = np.empty(2 * x.shape[0], np.int32)
+    for i in range(x.shape[0]):
+        s = x[i]
+        if 0 <= s < m:
+            cell = pos[s]
+            out[2 * i] = cell // cols + 1
+            out[2 * i + 1] = cell % cols + 1
+        else:
+            out[2 * i] = -1
+            out[2 * i + 1] = -1
+    return out
+
+
+@njit(cache=True)
+def _poly_dec(d, pos, m, rows, cols):
+    sym_at = np.full(rows * cols, -1, np.int32)
+    for s in range(m):
+        if 0 <= pos[s] < rows * cols:
+            sym_at[pos[s]] = s
+    n = d.shape[0] // 2
+    out = np.empty(n, np.int32)
+    for i in range(n):
+        r, c = d[2 * i] - 1, d[2 * i + 1] - 1
+        out[i] = sym_at[r * cols + c] if 0 <= r < rows and 0 <= c < cols else -1
+    return out
+
+
+@njit(cache=True)
+def _cb_enc(x, blanks, cells, m):
+    """Таблица с пропусками: клетка < 10 — одна цифра, иначе цифра строки и цифра столбца."""
+    out = np.empty(2 * x.shape[0], np.int32)
+    k = 0
+    for i in range(x.shape[0]):
+        s = x[i]
+        if s < 0 or s >= m:
+            out[k] = -1
+            k += 1
+            continue
+        c = cells[s]
+        if c < 10:
+            out[k] = c
+            k += 1
+        else:
+            j = (c - 10) // 10
+            out[k] = blanks[j]
+            out[k + 1] = (c - 10) % 10
+            k += 2
+    return out[:k]
+
+
+@njit(cache=True)
+def _cb_dec(d, blanks, cells, m):
+    b = blanks.shape[0]
+    capacity = 10 + 10 * b
+    sym_at = np.full(capacity, -1, np.int32)
+    for s in range(m):
+        if 0 <= cells[s] < capacity:
+            sym_at[cells[s]] = s
+    row_of = np.full(10, -1, np.int32)
+    for j in range(b):
+        if 0 <= blanks[j] <= 9:
+            row_of[blanks[j]] = j
+    out = np.empty(d.shape[0], np.int32)
+    k = 0
+    i = 0
+    while i < d.shape[0]:
+        v = d[i]
+        if v < 0 or v > 9:
+            out[k] = -1
+            k += 1
+            i += 1
+            continue
+        j = row_of[v]
+        if j < 0:
+            out[k] = sym_at[v]
+            k += 1
+            i += 1
+        else:
+            if i + 1 >= d.shape[0]:
+                break
+            w = d[i + 1]
+            out[k] = sym_at[10 + 10 * j + w] if 0 <= w <= 9 else -1
+            k += 1
+            i += 2
+    return out[:k]
+
+
+@njit(cache=True)
+def _frac(x, sym_at, nd, period, d0, d1, d2, m_in, decrypt):
+    """Дробление (бифид/трифид) с периодом: координаты символов блока пишутся
+    строками (все первые координаты, затем все вторые…) и читаются подряд."""
+    g = d0 * d1 * (d2 if nd == 3 else 1)
+    cell_of = np.full(g, -1, np.int32)
+    for c in range(g):
+        if 0 <= sym_at[c] < g:
+            cell_of[sym_at[c]] = c
+    n = x.shape[0]
+    out = np.empty(n, np.int32)
+    seq = np.empty(nd * max(period, 1), np.int32)
+    m_valid = g if decrypt else m_in
+    for start in range(0, n, period):
+        k = min(period, n - start)
+        bad = False
+        for i in range(k):
+            s = x[start + i]
+            if s < 0 or s >= m_valid or cell_of[s] < 0:
+                bad = True
+                break
+            cell = cell_of[s]
+            if nd == 2:
+                a, b, c = cell // d1, cell % d1, 0
+            else:
+                a, rem = cell // (d1 * d2), cell % (d1 * d2)
+                b, c = rem // d2, rem % d2
+            if decrypt:                          # шифртекст: координаты подряд
+                seq[nd * i] = a
+                seq[nd * i + 1] = b
+                if nd == 3:
+                    seq[nd * i + 2] = c
+            else:                                # открытый текст: строки координат
+                seq[i] = a
+                seq[k + i] = b
+                if nd == 3:
+                    seq[2 * k + i] = c
+        if bad:
+            for i in range(k):
+                out[start + i] = -1
+            continue
+        for i in range(k):
+            if decrypt:
+                a, b = seq[i], seq[k + i]
+                c = seq[2 * k + i] if nd == 3 else 0
+            else:
+                a, b = seq[nd * i], seq[nd * i + 1]
+                c = seq[nd * i + 2] if nd == 3 else 0
+            cell = a * d1 + b if nd == 2 else (a * d1 + b) * d2 + c
+            out[start + i] = sym_at[cell]
+    return out
+
+
+@njit(cache=True)
+def _gamma(x, seed, m, lag_a, lag_b, decrypt):
+    stream = chain_addition(seed, x.shape[0], m, lag_a, lag_b)
+    out = np.empty(x.shape[0], np.int32)
+    for i in range(x.shape[0]):
+        v = x[i]
+        if v < 0 or v >= m:
+            out[i] = -1
+        else:
+            out[i] = (v - stream[i]) % m if decrypt else (v + stream[i]) % m
+    return out
+
+
+@njit(cache=True)
+def _indicator_enc(x, main, group, m, lag_a, lag_b):
+    """Индикатор: группа смешивается с основным ключом, цепным сложением даёт
+    гамму сообщения; группа вставляется в шифртекст на место из ключа."""
+    s, g, n = main.shape[0], group.shape[0], x.shape[0]
+    length = max(s, g)
+    seed = np.empty(length, np.int32)
+    for i in range(length):
+        seed[i] = (main[i % s] + group[i % g]) % m
+    body = _gamma(x, seed, m, min(lag_a, length), min(lag_b, length), False)
+    total = 0
+    for i in range(s):
+        total += main[i]
+    pos = total % (n + 1)
+    out = np.empty(n + g, np.int32)
+    out[:pos] = body[:pos]
+    out[pos:pos + g] = group
+    out[pos + g:] = body[pos:]
+    return out
+
+
+@njit(cache=True)
+def _indicator_dec(y, main, g, m, lag_a, lag_b):
+    s = main.shape[0]
+    n = y.shape[0] - g
+    if n < 0:
+        return np.full(0, -1, np.int32)
+    total = 0
+    for i in range(s):
+        total += main[i]
+    pos = total % (n + 1)
+    group = y[pos:pos + g].copy()
+    body = np.empty(n, np.int32)
+    body[:pos] = y[:pos]
+    body[pos:] = y[pos + g:]
+    length = max(s, g)
+    seed = np.empty(length, np.int32)
+    for i in range(length):
+        gi = group[i % g]
+        if gi < 0 or gi >= m:
+            return np.full(n, -1, np.int32)
+        seed[i] = (main[i % s] + gi) % m
+    return _gamma(body, seed, m, min(lag_a, length), min(lag_b, length), True)
+
+
+# ------------------------------------------------------------------ перестановки
+
+@njit(cache=True)
+def columnar_perm(n, order):
+    """π: шифртекст[t] = открытый[π[t]]. Запись по строкам, чтение столбцов по ключу."""
+    w = order.shape[0]
+    perm = np.empty(n, np.int32)
+    t = 0
+    for k in range(w):
+        col = order[k]
+        r = 0
+        while r * w + col < n:
+            perm[t] = r * w + col
+            t += 1
+            r += 1
+    return perm
+
+
+@njit(cache=True)
+def disrupted_perm(n, order):
+    """Нарушенная перестановка (как в шифре VIC): сначала заполняются клетки вне
+    треугольных областей, затем сами области; чтение столбцов по ключу."""
+    w = order.shape[0]
+    rows = (n + w - 1) // w
+    in_tri = np.zeros(rows * w, np.bool_)
+    row, rank = 0, 0
+    while row < rows and rank < w:
+        start = order[rank]
+        t = 0
+        while row < rows and start + t < w:
+            for c in range(start + t, w):
+                in_tri[row * w + c] = True
+            row += 1
+            t += 1
+        rank += 1
+    value_at = np.full(rows * w, -1, np.int32)
+    idx = 0
+    for cell in range(n):
+        if not in_tri[cell]:
+            value_at[cell] = idx
+            idx += 1
+    for cell in range(n):
+        if in_tri[cell]:
+            value_at[cell] = idx
+            idx += 1
+    perm = np.empty(n, np.int32)
+    t = 0
+    for k in range(w):
+        col = order[k]
+        r = 0
+        while r * w + col < n:
+            perm[t] = value_at[r * w + col]
+            t += 1
+            r += 1
+    return perm
+
+
+@njit(cache=True)
+def route_perm(n, w, route):
+    """Маршрутная перестановка: запись по строкам, чтение по маршруту."""
+    rows = (n + w - 1) // w
+    perm = np.empty(n, np.int32)
+    t = 0
+    if route == 0:                                    # спираль по часовой стрелке
+        top, bottom, left, right = 0, rows - 1, 0, w - 1
+        while top <= bottom and left <= right:
+            for c in range(left, right + 1):
+                if top * w + c < n:
+                    perm[t] = top * w + c
+                    t += 1
+            for r in range(top + 1, bottom + 1):
+                if r * w + right < n:
+                    perm[t] = r * w + right
+                    t += 1
+            if top < bottom:
+                for c in range(right - 1, left - 1, -1):
+                    if bottom * w + c < n:
+                        perm[t] = bottom * w + c
+                        t += 1
+            if left < right:
+                for r in range(bottom - 1, top, -1):
+                    if r * w + left < n:
+                        perm[t] = r * w + left
+                        t += 1
+            top, bottom, left, right = top + 1, bottom - 1, left + 1, right - 1
+    elif route == 1:                                  # змейка по столбцам
+        for c in range(w):
+            for i in range(rows):
+                r = i if c % 2 == 0 else rows - 1 - i
+                if r * w + c < n:
+                    perm[t] = r * w + c
+                    t += 1
+    elif route == 2:                                  # диагонали
+        for s in range(rows + w - 1):
+            for r in range(rows):
+                c = s - r
+                if 0 <= c < w and r * w + c < n:
+                    perm[t] = r * w + c
+                    t += 1
+    else:                                             # змейка по строкам
+        for r in range(rows):
+            for i in range(w):
+                c = i if r % 2 == 0 else w - 1 - i
+                if r * w + c < n:
+                    perm[t] = r * w + c
+                    t += 1
+    return perm
+
+
+@njit(cache=True)
+def rail_perm(n, rails, offset):
+    period = 2 * (rails - 1)
+    perm = np.empty(n, np.int32)
+    t = 0
+    for rail in range(rails):
+        for i in range(n):
+            phase = (i + offset) % period
+            r = phase if phase < rails else period - phase
+            if r == rail:
+                perm[t] = i
+                t += 1
+    return perm
+
+
+@njit(cache=True)
+def myszkowski_perm(n, labels):
+    w = labels.shape[0]
+    rows = (n + w - 1) // w
+    perm = np.empty(n, np.int32)
+    t = 0
+    for value in range(w):
+        count = 0
+        for j in range(w):
+            if labels[j] == value:
+                count += 1
+        if count == 0:
+            continue
+        if count == 1:
+            for j in range(w):
+                if labels[j] == value:
+                    r = 0
+                    while r * w + j < n:
+                        perm[t] = r * w + j
+                        t += 1
+                        r += 1
+        else:
+            for r in range(rows):
+                for j in range(w):
+                    if labels[j] == value and r * w + j < n:
+                        perm[t] = r * w + j
+                        t += 1
+    return perm
+
+
+@njit(cache=True)
+def _transposition_perm(op, p, key, n):
+    if op == OP_COLUMNAR:
+        return columnar_perm(n, key)
+    if op == OP_DISRUPTED:
+        return disrupted_perm(n, key)
+    if op == OP_ROUTE:
+        return route_perm(n, p[0], key[0])
+    if op == OP_RAIL:
+        return rail_perm(n, p[0], key[0])
+    return myszkowski_perm(n, key)
+
+
+@njit(cache=True)
+def _permute(x, perm, decrypt):
+    out = np.empty(x.shape[0], np.int32)
+    if decrypt:
+        for t in range(x.shape[0]):
+            out[perm[t]] = x[t]
+    else:
+        for t in range(x.shape[0]):
+            out[t] = x[perm[t]]
+    return out
+
+
+# ------------------------------------------------------------------ одна операция
+
+@njit(cache=True)
+def stage_encrypt(op, p, key, x, m_in, m_out):
+    if op == OP_SUBST:
+        return _subst_enc(x, key, m_in)
+    if op == OP_VIG:
+        return _vig(x, key, m_in, p[0], False)
+    if op == OP_AUTOKEY:
+        return _autokey_enc(x, key, m_in)
+    if op == OP_HOMO:
+        return _homo_enc(x, key, m_in)
+    if op == OP_POLY:
+        return _poly_enc(x, key, m_in, p[2])
+    if op == OP_CB:
+        return _cb_enc(x, key[:p[1]], key[p[1]:], m_in)
+    if op == OP_FRAC:
+        return _frac(x, key, p[0], p[1], p[3], p[4], p[5], m_in, False)
+    if op == OP_GAMMA:
+        return _gamma(x, key, m_in, p[1], p[2], False)
+    if op == OP_INDICATOR:
+        return _indicator_enc(x, key[:p[0]], key[p[0]:p[0] + p[1]], m_in, p[2], p[3])
+    return _permute(x, _transposition_perm(op, p, key, x.shape[0]), False)
+
+
+@njit(cache=True)
+def stage_decrypt(op, p, key, y, m_in, m_out):
+    if op == OP_SUBST:
+        return _subst_dec(y, key, m_in)
+    if op == OP_VIG:
+        return _vig(y, key, m_in, p[0], True)
+    if op == OP_AUTOKEY:
+        return _autokey_dec(y, key, m_in)
+    if op == OP_HOMO:
+        return _homo_dec(y, key, m_in)
+    if op == OP_POLY:
+        return _poly_dec(y, key, m_in, p[1], p[2])
+    if op == OP_CB:
+        return _cb_dec(y, key[:p[1]], key[p[1]:], m_in)
+    if op == OP_FRAC:
+        return _frac(y, key, p[0], p[1], p[3], p[4], p[5], m_in, True)
+    if op == OP_GAMMA:
+        return _gamma(y, key, m_in, p[1], p[2], True)
+    if op == OP_INDICATOR:
+        return _indicator_dec(y, key[:p[0]], p[1], m_in, p[2], p[3])
+    return _permute(y, _transposition_perm(op, p, key, y.shape[0]), True)
+
+
+# ------------------------------------------------------------------ вся цепочка
+
+@njit(cache=True)
+def pipeline_encrypt(x, ops, params, keys, offsets, sizes):
+    data = x.astype(np.int32)
+    for i in range(ops.shape[0]):
+        data = stage_encrypt(ops[i], params[i], keys[offsets[i]:offsets[i + 1]], data,
+                             sizes[i], sizes[i + 1])
+    return data
+
+
+@njit(cache=True)
+def pipeline_decrypt(y, ops, params, keys, offsets, sizes):
+    data = y.astype(np.int32)
+    for i in range(ops.shape[0] - 1, -1, -1):
+        data = stage_decrypt(ops[i], params[i], keys[offsets[i]:offsets[i + 1]], data,
+                             sizes[i], sizes[i + 1])
+    return data
+
+
+# ------------------------------------------------------------------ ключи для атак
+
+@njit(cache=True)
+def _swap(key, a, b):
+    tmp = key[a]
+    key[a] = key[b]
+    key[b] = tmp
+
+
+@njit(cache=True)
+def stage_neighbor(op, p, key, m_in):
+    """Мелкое изменение ключа на месте (для отжига)."""
+    n = key.shape[0]
+    if op in (OP_SUBST, OP_HOMO, OP_FRAC, OP_COLUMNAR, OP_DISRUPTED):
+        if n > 1:
+            a = np.random.randint(n)
+            b = np.random.randint(n - 1)
+            if b >= a:
+                b += 1
+            _swap(key, a, b)
+    elif op in (OP_VIG, OP_AUTOKEY):
+        key[np.random.randint(n)] = np.random.randint(m_in)
+    elif op == OP_GAMMA:
+        key[np.random.randint(n)] = np.random.randint(10)
+    elif op == OP_INDICATOR:
+        key[np.random.randint(p[0])] = np.random.randint(m_in)
+    elif op == OP_POLY:
+        _move_cell(key, 0, n, p[1] * p[2], -1)
+    elif op == OP_CB:
+        b = p[1]
+        if np.random.random() < 0.15:                 # сдвинуть одну пустую клетку верхней строки
+            j = np.random.randint(b)
+            q = np.random.randint(10)
+            is_blank = False
+            for t in range(b):
+                if key[t] == q:
+                    is_blank = True
+            if not is_blank:
+                old = key[j]
+                for s in range(b, n):
+                    if key[s] == q:
+                        key[s] = old
+                key[j] = q
+        else:
+            _move_cell(key, b, n, 10 + 10 * b, b)
+    elif op == OP_ROUTE:
+        key[0] = np.random.randint(ROUTES)
+    elif op == OP_RAIL:
+        key[0] = np.random.randint(2 * (p[0] - 1))
+    elif op == OP_MYSZ:
+        key[np.random.randint(n)] = np.random.randint(n)
+
+
+@njit(cache=True)
+def _move_cell(key, first, n, capacity, blanks_count):
+    """Символ переезжает в случайную клетку (меняясь местами, если она занята)."""
+    s = first + np.random.randint(n - first)
+    while True:
+        cell = np.random.randint(capacity)
+        if blanks_count < 0 or cell >= 10:
+            break
+        blank = False
+        for t in range(blanks_count):
+            if key[t] == cell:
+                blank = True
+        if not blank:
+            break
+    for t in range(first, n):
+        if key[t] == cell:
+            key[t] = key[s]
+            break
+    key[s] = cell
+
+
+@njit(cache=True)
+def stage_random_key(op, p, key, m_in):
+    """Случайный ключ нужной структуры (для начала отжига)."""
+    n = key.shape[0]
+    if op in (OP_SUBST, OP_HOMO, OP_FRAC, OP_COLUMNAR, OP_DISRUPTED):
+        np.random.shuffle(key)            # перестановка остаётся перестановкой (HOMO — с теми же числами кодов)
+    elif op in (OP_VIG, OP_AUTOKEY):
+        for i in range(n):
+            key[i] = np.random.randint(m_in)
+    elif op == OP_GAMMA:
+        for i in range(n):
+            key[i] = np.random.randint(10)
+    elif op == OP_INDICATOR:
+        for i in range(p[0]):
+            key[i] = np.random.randint(m_in)
+    elif op == OP_POLY:
+        cells = np.random.permutation(p[1] * p[2])
+        for i in range(n):
+            key[i] = cells[i]
+    elif op == OP_CB:
+        b = p[1]
+        digits = np.random.permutation(10)
+        for j in range(b):
+            key[j] = digits[j]
+        free = np.empty(10 - b + 10 * b, np.int32)
+        k = 0
+        for j in range(b, 10):
+            free[k] = digits[j]
+            k += 1
+        for c in range(10, 10 + 10 * b):
+            free[k] = c
+            k += 1
+        np.random.shuffle(free)
+        for i in range(b, n):
+            key[i] = free[i - b]
+    elif op == OP_ROUTE:
+        key[0] = np.random.randint(ROUTES)
+    elif op == OP_RAIL:
+        key[0] = np.random.randint(2 * (p[0] - 1))
+    elif op == OP_MYSZ:
+        for i in range(n):
+            key[i] = np.random.randint(n)
+
+
+@njit(cache=True)
+def seed_numba(seed):
+    """Зерно генератора случайных чисел внутри numba (у неё свой генератор)."""
+    np.random.seed(seed)
+
+
+# ============================================================================
+# app/core/genome.py — Модель шифра (SPEC.md, раздел 8): геном, реестр операций, цепочка для языка.
+# ============================================================================
+
+LETTERS, DIGITS = "L", "D"
+
+
+class GenomeError(ValueError):
+    """Цепочка несогласована (типы, размеры алфавита и т. п.)."""
+
+
+@dataclass(frozen=True)
+class LangContext:
+    """Всё о языке, что нужно операциям."""
+
+    lang: str
+    alphabet: Alphabet
+    grids: Grids
+    unigram: np.ndarray            # вероятности символов алфавита
+    keyword_length: tuple[int, int] = (5, 10)
+    period_range: tuple[int, int] = (3, 10)
+    width_range: tuple[int, int] = (4, 12)
+    seed_length: tuple[int, int] = (5, 10)
+    rails_range: tuple[int, int] = (2, 8)
+    indicator_length: int = 5
+    lag_settings: tuple[int, int] = (0, 0)
+    polybius_max_side: int = 9
+    fractionation_max_side: int = 4
+
+    @property
+    def size(self) -> int:
+        return self.alphabet.size
+
+    @property
+    def letters(self) -> int:
+        return self.alphabet.letters
+
+    def lags(self, seed_length: int) -> tuple[int, int]:
+        a, b = self.lag_settings
+        return chain_lags(seed_length, {"keys.chain_lag_a": a, "keys.chain_lag_b": b})
+
+    def freq_order(self, size: int) -> list[int]:
+        """Символы 0…size−1 по убыванию частоты (лишние символы — в конце)."""
+        probs = [float(self.unigram[s]) if s < len(self.unigram) else 0.0 for s in range(size)]
+        return sorted(range(size), key=lambda s: (-probs[s], s))
+
+
+def make_context(lang: str, settings, unigram: np.ndarray | None = None) -> LangContext:
+    alphabet = alphabet_from_settings(lang, settings)
+    if unigram is None:
+        unigram = np.full(alphabet.size, 1.0 / alphabet.size)
+    return LangContext(
+        lang, alphabet, grids_for(alphabet, settings), np.asarray(unigram, dtype=float),
+        tuple(settings["keys.keyword_length"]), tuple(settings["keys.period_range"]),
+        tuple(settings["keys.width_range"]), tuple(settings["keys.seed_length"]),
+        tuple(settings["keys.rails_range"]), settings["keys.indicator_length"],
+        (settings["keys.chain_lag_a"], settings["keys.chain_lag_b"]),
+        settings["grids.polybius_max_side"], settings["grids.fractionation_max_side"])
+
+
+def default_context(lang: str, unigram=None) -> LangContext:
+    """Контекст с настройками по умолчанию (для тестов и примеров)."""
+    pass  # импорт из пакета app не нужен в одном файле
+    import tempfile
+    return make_context(lang, Settings.load(user_dir=tempfile.mkdtemp()), unigram)
+
+
+@dataclass(frozen=True)
+class Stage:
+    op: str
+    params: tuple[int, ...] = ()
+
+    def label(self) -> str:
+        return f"{self.op}({','.join(str(p) for p in self.params)})"
+
+
+@dataclass(frozen=True)
+class Genome:
+    stages: tuple[Stage, ...]
+    mode: str = "A"
+
+    def canonical(self) -> str:
+        return self.mode + ":" + "|".join(stage.label() for stage in self.stages)
+
+    def digest(self) -> str:
+        return hashlib.sha1(self.canonical().encode()).hexdigest()[:12]
+
+    def __len__(self) -> int:
+        return len(self.stages)
+
+    @staticmethod
+    def parse(text: str) -> "Genome":
+        mode, _, body = text.partition(":")
+        stages = []
+        for part in body.split("|"):
+            op, _, rest = part.partition("(")
+            params = tuple(int(v) for v in rest.rstrip(")").split(",") if v)
+            stages.append(Stage(op, params))
+        return Genome(tuple(stages), mode)
+
+
+# ------------------------------------------------------------------ реестр операций
+
+class OpSpec:
+    """Общий интерфейс операции (и режима A, и режима B)."""
+
+    id = ""
+    code = 0
+    family = ""                    # substitution, polyalphabetic, fractionation, gamma, transposition, indicator
+    names = {"ru": "", "en": "", "he": ""}
+    in_kinds: tuple[str, ...] = (LETTERS,)
+    param_names: tuple[str, ...] = ()
+    ops_per_symbol = 1.0
+
+    def out_kind(self, in_kind: str) -> str:
+        return in_kind
+
+    def supports(self, ctx: LangContext, in_kind: str, in_size: int, params: tuple) -> bool:
+        return in_kind in self.in_kinds
+
+    def out_size(self, params, ctx, in_kind, in_size) -> int:
+        return in_size
+
+    def numba_params(self, params, ctx, in_size) -> list[int]:
+        return list(params)
+
+    def key_length(self, params, ctx, in_size) -> int:
+        raise NotImplementedError
+
+    def random_params(self, rng: np.random.Generator, ctx: LangContext) -> tuple:
+        raise NotImplementedError
+
+    def mutate_params(self, params: tuple, rng, ctx) -> tuple:
+        return self.random_params(rng, ctx)
+
+    def random_material(self, rng, params, ctx, in_size) -> dict:
+        """Что человек запоминает: ключевое слово (коды букв), цифры, номер маршрута…"""
+        raise NotImplementedError
+
+    def key_from_material(self, material: dict, params, ctx, in_size) -> np.ndarray:
+        """Ключ для шифрования, полученный из запоминаемого материала."""
+        raise NotImplementedError
+
+    def human_key(self, rng, params, ctx, in_size) -> tuple[np.ndarray, dict]:
+        """Ключ так, как его получит человек (из ключевого слова и т. п.) + что запомнить."""
+        material = self.random_material(rng, params, ctx, in_size)
+        return self.key_from_material(material, params, ctx, in_size), material
+
+    def keyspace_bits(self, params, ctx, in_size) -> float:
+        raise NotImplementedError
+
+    def material_chars(self, params, ctx) -> int:
+        """Сколько символов ключа нужно запомнить или записать."""
+        return 0
+
+    def cost(self, params, ctx, in_size) -> tuple[float, float, float]:
+        """(операций подготовки, операций на символ входа, во сколько раз растёт длина)."""
+        return 0.0, self.ops_per_symbol, 1.0
+
+
+OPS: dict[str, OpSpec] = {}
+
+
+def register(spec: OpSpec) -> OpSpec:
+    OPS[spec.id] = spec
+    return spec
+
+
+def random_in(rng: np.random.Generator, bounds: tuple[int, int]) -> int:
+    return int(rng.integers(bounds[0], bounds[1] + 1))
+
+
+def random_keyword(rng, length: int, ctx: LangContext) -> np.ndarray:
+    """Случайное «ключевое слово» из букв языка."""
+    return rng.integers(0, ctx.letters, length).astype(np.int32)
+
+
+def nearby(rng, value: int, bounds: tuple[int, int]) -> int:
+    """Соседнее значение в пределах диапазона (для мутации параметров)."""
+    step = int(rng.choice([-2, -1, 1, 2]))
+    return int(min(bounds[1], max(bounds[0], value + step)))
+
+
+# ------------------------------------------------------------------ цепочка для языка
+
+@dataclass
+class Pipeline:
+    genome: Genome
+    ctx: LangContext
+    ops: np.ndarray                       # int32[S]
+    params: np.ndarray                    # int32[S, P_MAX]
+    sizes: np.ndarray                     # int32[S+1]: размер алфавита до и после каждого этапа
+    kinds: list[str]                      # тип данных до и после каждого этапа
+    offsets: np.ndarray                   # int32[S+1]: границы отрезков ключа
+    specs: list[OpSpec] = field(default_factory=list)
+
+    @property
+    def key_size(self) -> int:
+        return int(self.offsets[-1])
+
+    def random_key(self, rng: np.random.Generator) -> tuple[np.ndarray, list[dict]]:
+        keys = np.zeros(self.key_size, dtype=np.int32)
+        materials = []
+        for i, (stage, spec) in enumerate(zip(self.genome.stages, self.specs)):
+            key, material = spec.human_key(rng, stage.params, self.ctx, int(self.sizes[i]))
+            keys[self.offsets[i]:self.offsets[i + 1]] = key
+            materials.append(material)
+        return keys, materials
+
+    def key_from_materials(self, materials: list[dict]) -> np.ndarray:
+        """Ключ всей цепочки из запоминаемого материала каждого этапа."""
+        keys = np.zeros(self.key_size, dtype=np.int32)
+        for i, (stage, spec, material) in enumerate(zip(self.genome.stages, self.specs, materials)):
+            keys[self.offsets[i]:self.offsets[i + 1]] = spec.key_from_material(
+                material, stage.params, self.ctx, int(self.sizes[i]))
+        return keys
+
+    def new_message(self, keys: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+        """Тот же основной ключ, новые группы-индикаторы (для нескольких сообщений)."""
+        keys = keys.copy()
+        for i in range(len(self.specs)):
+            if int(self.ops[i]) == OP_INDICATOR:
+                main, group = int(self.params[i][0]), int(self.params[i][1])
+                start = int(self.offsets[i]) + main
+                keys[start:start + group] = rng.integers(0, int(self.sizes[i]), group)
+        return keys
+
+    def encrypt(self, plaintext: np.ndarray, keys: np.ndarray) -> np.ndarray:
+        return pipeline_encrypt(np.asarray(plaintext, dtype=np.int32), self.ops, self.params,
+                                  keys, self.offsets, self.sizes)
+
+    def decrypt(self, ciphertext: np.ndarray, keys: np.ndarray) -> np.ndarray:
+        return pipeline_decrypt(np.asarray(ciphertext, dtype=np.int32), self.ops, self.params,
+                                  keys, self.offsets, self.sizes)
+
+    def encrypt_steps(self, plaintext: np.ndarray, keys: np.ndarray) -> list[np.ndarray]:
+        """Промежуточные результаты после каждого этапа (для «Испытать шифр» и описаний)."""
+        data = np.asarray(plaintext, dtype=np.int32)
+        steps = [data]
+        for i in range(len(self.specs)):
+            data = stage_encrypt(self.ops[i], self.params[i], keys[self.offsets[i]:self.offsets[i + 1]],
+                                   data, self.sizes[i], self.sizes[i + 1])
+            steps.append(data)
+        return steps
+
+    def keyspace_bits(self) -> float:
+        return sum(spec.keyspace_bits(stage.params, self.ctx, int(self.sizes[i]))
+                   for i, (stage, spec) in enumerate(zip(self.genome.stages, self.specs)))
+
+    def material_chars(self) -> int:
+        return sum(spec.material_chars(stage.params, self.ctx)
+                   for stage, spec in zip(self.genome.stages, self.specs))
+
+    def cost(self) -> tuple[float, float, float]:
+        """(подготовка, операций на букву открытого текста, итоговый рост длины)."""
+        prep, per_letter, growth = 0.0, 0.0, 1.0
+        for i, (stage, spec) in enumerate(zip(self.genome.stages, self.specs)):
+            p, per_symbol, factor = spec.cost(stage.params, self.ctx, int(self.sizes[i]))
+            prep += p
+            per_letter += per_symbol * growth
+            growth *= factor
+        return prep, per_letter, growth
+
+
+def build_pipeline(genome: Genome, ctx: LangContext) -> Pipeline:
+    if not genome.stages:
+        raise GenomeError("пустая цепочка")
+    kind, size = LETTERS, ctx.size
+    ops, params, sizes, kinds, offsets, specs = [], [], [size], [kind], [0], []
+    for stage in genome.stages:
+        spec = OPS.get(stage.op)
+        if spec is None:
+            raise GenomeError(f"неизвестная операция {stage.op}")
+        if not spec.supports(ctx, kind, size, stage.params):
+            raise GenomeError(f"{stage.op} не принимает {kind}[{size}] ({ctx.lang})")
+        row = spec.numba_params(stage.params, ctx, size)
+        new_size = spec.out_size(stage.params, ctx, kind, size)
+        offsets.append(offsets[-1] + spec.key_length(stage.params, ctx, size))
+        ops.append(spec.code)
+        params.append(row + [0] * (P_MAX - len(row)))
+        kind = spec.out_kind(kind)
+        size = new_size
+        sizes.append(size)
+        kinds.append(kind)
+        specs.append(spec)
+    return Pipeline(genome, ctx, np.asarray(ops, np.int32), np.asarray(params, np.int32),
+                    np.asarray(sizes, np.int32), kinds, np.asarray(offsets, np.int32), specs)
+
+
+def check_genome(genome: Genome, ctxs: list[LangContext], allow_digits: bool = True) -> list[str]:
+    """Причины, по которым геном не годится (пусто — годится для всех языков)."""
+    problems = []
+    for ctx in ctxs:
+        try:
+            pipeline = build_pipeline(genome, ctx)
+        except GenomeError as exc:
+            problems.append(str(exc))
+            continue
+        if pipeline.kinds[-1] == DIGITS and not allow_digits:
+            problems.append("цифровой шифртекст запрещён настройками")
+    return problems
+
+
+def log2_factorial(n: int) -> float:
+    return math.lgamma(n + 1) / math.log(2)
+
+
+# ============================================================================
 # app/core/normalize.py — Очистка текста (SPEC.md, раздел 6): из произвольного текста — массив кодов символов.
 # ============================================================================
 
@@ -4831,6 +6294,712 @@ def decode(codes, alphabet: Alphabet) -> str:
 def letters_count(text: str, alphabet: Alphabet) -> int:
     """Сколько символов алфавита останется после очистки."""
     return len(clean_text(text, alphabet))
+
+
+# ============================================================================
+# app/core/display.py — Показ и разбор текстов и ключей для человека.
+# ============================================================================
+
+EXTRA_GLYPHS = "0123456789αβγδεζηθικλμνξοπρστυφχψωΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ"
+ROUTE_NAMES = ("спираль", "змейка по столбцам", "диагонали", "змейка по строкам")
+VARIANT_NAMES = ("Виженер", "Бофор", "вариант Бофора")
+
+
+def stream_symbols(ctx: LangContext, kind: str, size: int) -> str:
+    if kind == DIGITS:
+        return "0123456789"
+    return ctx.alphabet.symbols + EXTRA_GLYPHS[:max(0, size - ctx.size)]
+
+
+def format_stream(codes, ctx: LangContext, kind: str, size: int, group: int = 5) -> str:
+    symbols = stream_symbols(ctx, kind, size)
+    text = "".join(symbols[c] if 0 <= c < len(symbols) else "?" for c in np.asarray(codes))
+    if kind == DIGITS and group:
+        text = " ".join(text[i:i + group] for i in range(0, len(text), group))
+    return text
+
+
+def parse_stream(text: str, ctx: LangContext, kind: str, size: int) -> np.ndarray:
+    """Шифртекст, введённый человеком, → коды (пробелы и переводы строк пропускаются)."""
+    symbols = stream_symbols(ctx, kind, size)
+    index = {ch: i for i, ch in enumerate(symbols)}
+    text = re.sub(r"\s+", "", text)
+    if kind != DIGITS and ctx.lang != "he":
+        text = text.upper()
+    unknown = sorted({ch for ch in text if ch not in index})
+    if unknown:
+        raise ValueError("Непонятные символы: " + " ".join(unknown[:10]))
+    return np.asarray([index[ch] for ch in text], dtype=np.int32)
+
+
+# ------------------------------------------------------------------ ключевой материал
+
+FIELD_TITLES = {"keyword": "ключевое слово", "digits": "цифры", "blanks": "пустые клетки",
+                "route": "маршрут (0–3)", "offset": "сдвиг", "main": "основной ключ",
+                "group": "индикатор"}
+
+
+def format_material(material: dict, ctx: LangContext, kind: str, size: int) -> str:
+    """«ключевое слово: KRYPTOS; …» — так ключ этапа записывается для человека."""
+    parts = []
+    for name, value in material.items():
+        if name == "keyword":
+            text = "".join(ctx.alphabet.symbols[int(c)] for c in value)
+        elif name in ("digits", "blanks"):
+            text = "".join(str(int(c)) for c in value)
+        elif name in ("main", "group"):
+            text = format_stream(value, ctx, kind, size, group=0)
+        else:
+            text = str(value)
+        parts.append(f"{FIELD_TITLES.get(name, name)}: {text}")
+    return "; ".join(parts)
+
+
+def parse_material(text: str, template: dict, ctx: LangContext, kind: str, size: int) -> dict:
+    """Обратный разбор записи «поле: значение; …» по образцу (какие поля нужны)."""
+    titles = {title: name for name, title in FIELD_TITLES.items()}
+    found = {}
+    for part in text.split(";"):
+        if ":" not in part:
+            continue
+        title, _, value = part.partition(":")
+        name = titles.get(title.strip(), title.strip())
+        found[name] = value.strip()
+    material = {}
+    for name in template:
+        if name not in found or not found[name]:
+            raise ValueError(f"не указано поле «{FIELD_TITLES.get(name, name)}»")
+        value = found[name]
+        if name == "keyword":
+            codes = clean(value, ctx.alphabet)
+            codes = codes[codes < ctx.letters]
+            if len(codes) == 0:
+                raise ValueError("в ключевом слове нет букв этого языка")
+            material[name] = codes.astype(np.int32)
+        elif name in ("digits", "blanks"):
+            digits = [int(ch) for ch in value if ch.isdigit()]
+            if not digits:
+                raise ValueError(f"в поле «{FIELD_TITLES[name]}» нет цифр")
+            material[name] = np.asarray(digits, dtype=np.int32)
+        elif name in ("main", "group"):
+            material[name] = parse_stream(value, ctx, kind, size)
+        else:
+            material[name] = int(re.sub(r"\D", "", value) or "0")
+    return material
+
+
+def stage_title(spec: OpSpec, params: tuple, lang: str = "ru") -> str:
+    names = ", ".join(f"{name} {value}" for name, value in zip(spec.param_names, params))
+    if spec.id == "A2":
+        names = f"{VARIANT_NAMES[params[0]]}, период {params[1]}"
+    return f"{spec.id} {spec.names[lang]}" + (f" ({names})" if names else "")
+
+
+# ============================================================================
+# app/core/ops_classic/classic.py — Операции режима A «Классика» (SPEC.md, раздел 9): A1–A14.
+# ============================================================================
+
+def keyword_bits(length: int, ctx: LangContext) -> float:
+    return length * math.log2(ctx.letters)
+
+
+def fit_length(codes, length: int) -> np.ndarray:
+    """Слово нужной длины: длинное обрезается, короткое повторяется по кругу."""
+    codes = np.asarray(codes, dtype=np.int32)
+    if len(codes) == 0:
+        raise ValueError("пустой ключ")
+    return np.resize(codes, length).astype(np.int32)
+
+
+def fubini(n: int) -> int:
+    """Число упорядоченных разбиений (нумераций столбцов с повторами)."""
+    table = [1]
+    for m in range(1, n + 1):
+        table.append(sum(math.comb(m, k) * table[m - k] for k in range(1, m + 1)))
+    return table[n]
+
+
+def homophone_counts(ctx: LangContext, size: int) -> np.ndarray:
+    """Число кодов 00–99 у каждого символа: пропорционально частоте, не меньше одного."""
+    probs = np.array([ctx.unigram[s] if s < len(ctx.unigram) else 0.0 for s in range(size)])
+    probs = probs / probs.sum() if probs.sum() > 0 else np.full(size, 1.0 / size)
+    counts = np.ones(size, dtype=int)
+    extra = 100 - size
+    raw = probs * extra
+    counts += np.floor(raw).astype(int)
+    for s in np.argsort(-(raw - np.floor(raw)))[:100 - counts.sum()]:
+        counts[s] += 1
+    return counts
+
+
+def fractionation_side(nd: int, size: int, ctx: LangContext) -> int | None:
+    """Сторона квадрата/куба для дробления (координаты должны иметь одинаковый диапазон)."""
+    limit = ctx.polybius_max_side if nd == 2 else ctx.fractionation_max_side
+    for side in range(2, limit + 1):
+        if side ** nd >= size:
+            return side
+    return None
+
+
+class SubstitutionOp(OpSpec):
+    id, code, family = "A1", OP_SUBST, "substitution"
+    names = {"ru": "Простая замена по смешанному алфавиту", "en": "Mixed-alphabet substitution",
+             "he": "החלפה פשוטה באלפבית מעורבב"}
+    param_names = ("длина ключевого слова",)
+
+    def key_length(self, params, ctx, in_size):
+        return in_size
+
+    def random_params(self, rng, ctx):
+        return (random_in(rng, ctx.keyword_length),)
+
+    def mutate_params(self, params, rng, ctx):
+        return (nearby(rng, params[0], ctx.keyword_length),)
+
+    def random_material(self, rng, params, ctx, in_size):
+        return {"keyword": random_keyword(rng, params[0], ctx)}
+
+    def key_from_material(self, material, params, ctx, in_size):
+        return mixed_alphabet(material["keyword"], in_size)
+
+    def keyspace_bits(self, params, ctx, in_size):
+        return min(log2_factorial(in_size), keyword_bits(params[0], ctx))
+
+    def material_chars(self, params, ctx):
+        return params[0]
+
+    def cost(self, params, ctx, in_size):
+        return float(in_size), 2.0, 1.0
+
+
+class VigenereOp(OpSpec):
+    id, code, family = "A2", OP_VIG, "polyalphabetic"
+    names = {"ru": "Виженер / Бофор / вариант Бофора", "en": "Vigenère / Beaufort / variant Beaufort",
+             "he": "ויז'נר / בופור"}
+    param_names = ("вариант", "период")
+    VARIANTS = ("Виженер", "Бофор", "вариант Бофора")
+
+    def key_length(self, params, ctx, in_size):
+        return params[1]
+
+    def random_params(self, rng, ctx):
+        return (int(rng.integers(0, 3)), random_in(rng, ctx.period_range))
+
+    def mutate_params(self, params, rng, ctx):
+        if rng.random() < 0.3:
+            return (int(rng.integers(0, 3)), params[1])
+        return (params[0], nearby(rng, params[1], ctx.period_range))
+
+    def random_material(self, rng, params, ctx, in_size):
+        return {"keyword": random_keyword(rng, params[1], ctx)}
+
+    def key_from_material(self, material, params, ctx, in_size):
+        return fit_length(material["keyword"], params[1]) % in_size
+
+    def keyspace_bits(self, params, ctx, in_size):
+        return keyword_bits(params[1], ctx)
+
+    def material_chars(self, params, ctx):
+        return params[1]
+
+    def cost(self, params, ctx, in_size):
+        return float(params[1]), 5.0, 1.0
+
+
+class AutokeyOp(OpSpec):
+    id, code, family = "A3", OP_AUTOKEY, "polyalphabetic"
+    names = {"ru": "Автоключ по открытому тексту", "en": "Plaintext autokey", "he": "מפתח אוטומטי"}
+    param_names = ("длина затравки",)
+
+    def key_length(self, params, ctx, in_size):
+        return params[0]
+
+    def random_params(self, rng, ctx):
+        return (random_in(rng, ctx.keyword_length),)
+
+    def mutate_params(self, params, rng, ctx):
+        return (nearby(rng, params[0], ctx.keyword_length),)
+
+    def random_material(self, rng, params, ctx, in_size):
+        return {"keyword": random_keyword(rng, params[0], ctx)}
+
+    def key_from_material(self, material, params, ctx, in_size):
+        return fit_length(material["keyword"], params[0]) % in_size
+
+    def keyspace_bits(self, params, ctx, in_size):
+        return keyword_bits(params[0], ctx)
+
+    def material_chars(self, params, ctx):
+        return params[0]
+
+    def cost(self, params, ctx, in_size):
+        return float(params[0]), 6.0, 1.0
+
+
+class HomophonicOp(OpSpec):
+    id, code, family = "A4", OP_HOMO, "substitution"
+    names = {"ru": "Омофоническая замена (коды 00–99)", "en": "Homophonic substitution (codes 00–99)",
+             "he": "החלפה הומופונית"}
+    param_names = ("длина ключевого слова",)
+
+    def out_kind(self, in_kind):
+        return DIGITS
+
+    def supports(self, ctx, in_kind, in_size, params):
+        return in_kind == LETTERS and in_size <= 100
+
+    def out_size(self, params, ctx, in_kind, in_size):
+        return 10
+
+    def key_length(self, params, ctx, in_size):
+        return 100
+
+    def random_params(self, rng, ctx):
+        return (random_in(rng, ctx.keyword_length),)
+
+    def mutate_params(self, params, rng, ctx):
+        return (nearby(rng, params[0], ctx.keyword_length),)
+
+    def random_material(self, rng, params, ctx, in_size):
+        return {"keyword": random_keyword(rng, params[0], ctx)}
+
+    def key_from_material(self, material, params, ctx, in_size):
+        counts = homophone_counts(ctx, in_size)
+        code_to_sym = np.empty(100, dtype=np.int32)
+        code = 0
+        for symbol in mixed_alphabet(material["keyword"], in_size):
+            code_to_sym[code:code + counts[symbol]] = symbol
+            code += counts[symbol]
+        return code_to_sym
+
+    def keyspace_bits(self, params, ctx, in_size):
+        return keyword_bits(params[0], ctx)
+
+    def material_chars(self, params, ctx):
+        return params[0]
+
+    def cost(self, params, ctx, in_size):
+        return 100.0, 4.0, 2.0
+
+
+class PolybiusOp(OpSpec):
+    id, code, family = "A5", OP_POLY, "fractionation"
+    names = {"ru": "Квадрат Полибия со смешанным алфавитом", "en": "Polybius square (mixed alphabet)",
+             "he": "ריבוע פוליביוס"}
+    param_names = ("длина ключевого слова",)
+
+    @staticmethod
+    def dims(ctx, in_size):
+        if in_size == ctx.size:
+            return ctx.grids.polybius
+        return polybius_dims(in_size, ctx.polybius_max_side)
+
+    def out_kind(self, in_kind):
+        return DIGITS
+
+    def supports(self, ctx, in_kind, in_size, params):
+        if in_kind != LETTERS:
+            return False
+        try:
+            self.dims(ctx, in_size)
+        except ValueError:
+            return False
+        return True
+
+    def out_size(self, params, ctx, in_kind, in_size):
+        return 10
+
+    def numba_params(self, params, ctx, in_size):
+        rows, cols = self.dims(ctx, in_size)
+        return [params[0], rows, cols]
+
+    def key_length(self, params, ctx, in_size):
+        return in_size
+
+    def random_params(self, rng, ctx):
+        return (random_in(rng, ctx.keyword_length),)
+
+    def mutate_params(self, params, rng, ctx):
+        return (nearby(rng, params[0], ctx.keyword_length),)
+
+    def random_material(self, rng, params, ctx, in_size):
+        return {"keyword": random_keyword(rng, params[0], ctx)}
+
+    def key_from_material(self, material, params, ctx, in_size):
+        position = np.empty(in_size, dtype=np.int32)
+        for cell, symbol in enumerate(mixed_alphabet(material["keyword"], in_size)):
+            position[symbol] = cell
+        return position
+
+    def keyspace_bits(self, params, ctx, in_size):
+        return keyword_bits(params[0], ctx)
+
+    def material_chars(self, params, ctx):
+        return params[0]
+
+    def cost(self, params, ctx, in_size):
+        return float(in_size), 3.0, 2.0
+
+
+class CheckerboardOp(OpSpec):
+    id, code, family = "A6", OP_CB, "fractionation"
+    names = {"ru": "Таблица с пропусками (straddling checkerboard)", "en": "Straddling checkerboard",
+             "he": "לוח שחמט מדלג"}
+    param_names = ("длина ключевого слова",)
+
+    @staticmethod
+    def blanks(ctx, in_size):
+        if in_size == ctx.size:
+            return ctx.grids.checkerboard_blanks
+        return checkerboard_blanks(in_size)
+
+    def out_kind(self, in_kind):
+        return DIGITS
+
+    def supports(self, ctx, in_kind, in_size, params):
+        if in_kind != LETTERS:
+            return False
+        try:
+            self.blanks(ctx, in_size)
+        except ValueError:
+            return False
+        return True
+
+    def out_size(self, params, ctx, in_kind, in_size):
+        return 10
+
+    def numba_params(self, params, ctx, in_size):
+        return [params[0], self.blanks(ctx, in_size)]
+
+    def key_length(self, params, ctx, in_size):
+        return self.blanks(ctx, in_size) + in_size
+
+    def random_params(self, rng, ctx):
+        return (random_in(rng, ctx.keyword_length),)
+
+    def mutate_params(self, params, rng, ctx):
+        return (nearby(rng, params[0], ctx.keyword_length),)
+
+    def random_material(self, rng, params, ctx, in_size):
+        b = self.blanks(ctx, in_size)
+        return {"keyword": random_keyword(rng, params[0], ctx),
+                "blanks": np.sort(rng.choice(10, b, replace=False)).astype(np.int32)}
+
+    def key_from_material(self, material, params, ctx, in_size):
+        b = self.blanks(ctx, in_size)
+        word = material["keyword"]
+        blank_digits = np.asarray(material["blanks"], dtype=np.int32)
+        if len(set(blank_digits.tolist())) != b or not all(0 <= d <= 9 for d in blank_digits):
+            raise ValueError(f"нужно {b} разных цифр пустых клеток")
+        top_cells = [d for d in range(10) if d not in set(blank_digits.tolist())]
+        frequent = set(ctx.freq_order(in_size)[:10 - b])     # самые частые — в верхнюю строку
+        mixed = mixed_alphabet(word, in_size)
+        cells = np.empty(in_size, dtype=np.int32)
+        top = [s for s in mixed if s in frequent]
+        rest = [s for s in mixed if s not in frequent]
+        for cell, symbol in zip(top_cells, top):
+            cells[symbol] = cell
+        for i, symbol in enumerate(rest):
+            cells[symbol] = 10 + i
+        return np.concatenate([blank_digits, cells]).astype(np.int32)
+
+    def keyspace_bits(self, params, ctx, in_size):
+        return keyword_bits(params[0], ctx) + math.log2(math.comb(10, self.blanks(ctx, in_size)))
+
+    def material_chars(self, params, ctx):
+        return params[0] + self.blanks(ctx, ctx.size)
+
+    def cost(self, params, ctx, in_size):
+        b = self.blanks(ctx, in_size)
+        top = ctx.freq_order(in_size)[:10 - b]
+        single = sum(float(ctx.unigram[s]) for s in top if s < len(ctx.unigram))
+        return float(in_size + 10), 2.5, 2.0 - min(single, 1.0)
+
+
+class FractionationOp(OpSpec):
+    id, code, family = "A7", OP_FRAC, "fractionation"
+    names = {"ru": "Бифид/трифид — дробление с периодом", "en": "Bifid/trifid fractionation",
+             "he": "ביפיד/טריפיד"}
+    param_names = ("измерений (2 или 3)", "период", "длина ключевого слова")
+
+    def supports(self, ctx, in_kind, in_size, params):
+        return in_kind == LETTERS and fractionation_side(params[0], in_size, ctx) is not None
+
+    def out_size(self, params, ctx, in_kind, in_size):
+        return fractionation_side(params[0], in_size, ctx) ** params[0]
+
+    def numba_params(self, params, ctx, in_size):
+        side = fractionation_side(params[0], in_size, ctx)
+        return [params[0], params[1], params[2], side, side, side]
+
+    def key_length(self, params, ctx, in_size):
+        return self.out_size(params, ctx, LETTERS, in_size)
+
+    def random_params(self, rng, ctx):
+        return (int(rng.choice([2, 3])), random_in(rng, ctx.period_range), random_in(rng, ctx.keyword_length))
+
+    def mutate_params(self, params, rng, ctx):
+        nd, period, length = params
+        choice = rng.integers(0, 3)
+        if choice == 0:
+            nd = 5 - nd
+        elif choice == 1:
+            period = nearby(rng, period, ctx.period_range)
+        else:
+            length = nearby(rng, length, ctx.keyword_length)
+        return (nd, period, length)
+
+    def random_material(self, rng, params, ctx, in_size):
+        return {"keyword": random_keyword(rng, params[2], ctx)}
+
+    def key_from_material(self, material, params, ctx, in_size):
+        cells = self.key_length(params, ctx, in_size)
+        symbols = mixed_alphabet(material["keyword"], in_size).tolist() + list(range(in_size, cells))
+        return np.asarray(symbols, dtype=np.int32)
+
+    def keyspace_bits(self, params, ctx, in_size):
+        low, high = ctx.period_range
+        return keyword_bits(params[2], ctx) + math.log2(max(1, high - low + 1))
+
+    def material_chars(self, params, ctx):
+        return params[2] + len(str(params[1]))
+
+    def cost(self, params, ctx, in_size):
+        return float(in_size), 7.0 if params[0] == 2 else 9.0, 1.0
+
+
+class GammaOp(OpSpec):
+    id, code, family = "A8", OP_GAMMA, "gamma"
+    names = {"ru": "Цифровая гамма (цепное сложение)", "en": "Digit gamma (chain addition)",
+             "he": "גמא ספרתית"}
+    in_kinds = (DIGITS,)
+    param_names = ("длина затравки",)
+
+    def numba_params(self, params, ctx, in_size):
+        a, b = ctx.lags(params[0])
+        return [params[0], a, b]
+
+    def key_length(self, params, ctx, in_size):
+        return params[0]
+
+    def random_params(self, rng, ctx):
+        return (random_in(rng, ctx.seed_length),)
+
+    def mutate_params(self, params, rng, ctx):
+        return (nearby(rng, params[0], ctx.seed_length),)
+
+    def random_material(self, rng, params, ctx, in_size):
+        return {"digits": rng.integers(0, 10, params[0]).astype(np.int32)}
+
+    def key_from_material(self, material, params, ctx, in_size):
+        return fit_length(material["digits"], params[0]) % 10
+
+    def keyspace_bits(self, params, ctx, in_size):
+        return params[0] * math.log2(10)
+
+    def material_chars(self, params, ctx):
+        return params[0]
+
+    def cost(self, params, ctx, in_size):
+        return float(params[0]), 4.0, 1.0
+
+
+class ColumnarOp(OpSpec):
+    id, code, family = "A9", OP_COLUMNAR, "transposition"
+    names = {"ru": "Перестановка по столбцам (нерегулярная)", "en": "Columnar transposition (irregular)",
+             "he": "חילוף עמודות"}
+    in_kinds = (LETTERS, DIGITS)
+    param_names = ("ширина",)
+    prep_factor, per_symbol = 1.0, 2.0
+
+    def key_length(self, params, ctx, in_size):
+        return params[0]
+
+    def random_params(self, rng, ctx):
+        return (random_in(rng, ctx.width_range),)
+
+    def mutate_params(self, params, rng, ctx):
+        return (nearby(rng, params[0], ctx.width_range),)
+
+    def random_material(self, rng, params, ctx, in_size):
+        return {"keyword": random_keyword(rng, params[0], ctx)}
+
+    def key_from_material(self, material, params, ctx, in_size):
+        return column_order(fit_length(material["keyword"], params[0]))
+
+    def keyspace_bits(self, params, ctx, in_size):
+        return log2_factorial(params[0])
+
+    def material_chars(self, params, ctx):
+        return params[0]
+
+    def cost(self, params, ctx, in_size):
+        return self.prep_factor * params[0], self.per_symbol, 1.0
+
+
+class DisruptedOp(ColumnarOp):
+    id, code = "A10", OP_DISRUPTED
+    names = {"ru": "Нарушенная перестановка (треугольные области, как в VIC)",
+             "en": "Disrupted transposition (VIC-style)", "he": "חילוף משובש"}
+    prep_factor, per_symbol = 2.0, 3.0
+
+
+class RouteOp(OpSpec):
+    id, code, family = "A11", OP_ROUTE, "transposition"
+    names = {"ru": "Маршрутная перестановка", "en": "Route transposition", "he": "חילוף מסלול"}
+    in_kinds = (LETTERS, DIGITS)
+    param_names = ("ширина",)
+    ROUTES = ("спираль", "змейка по столбцам", "диагонали", "змейка по строкам")
+
+    def key_length(self, params, ctx, in_size):
+        return 1
+
+    def random_params(self, rng, ctx):
+        return (random_in(rng, ctx.width_range),)
+
+    def mutate_params(self, params, rng, ctx):
+        return (nearby(rng, params[0], ctx.width_range),)
+
+    def random_material(self, rng, params, ctx, in_size):
+        return {"route": int(rng.integers(0, ROUTES))}
+
+    def key_from_material(self, material, params, ctx, in_size):
+        return np.asarray([int(material["route"]) % ROUTES], dtype=np.int32)
+
+    def keyspace_bits(self, params, ctx, in_size):
+        return math.log2(ROUTES)
+
+    def material_chars(self, params, ctx):
+        return 1
+
+    def cost(self, params, ctx, in_size):
+        return float(params[0]), 2.0, 1.0
+
+
+class RailFenceOp(OpSpec):
+    id, code, family = "A12", OP_RAIL, "transposition"
+    names = {"ru": "Зигзаг (rail fence)", "en": "Rail fence", "he": "גדר מסילה"}
+    in_kinds = (LETTERS, DIGITS)
+    param_names = ("рядов",)
+
+    def key_length(self, params, ctx, in_size):
+        return 1
+
+    def random_params(self, rng, ctx):
+        return (random_in(rng, ctx.rails_range),)
+
+    def mutate_params(self, params, rng, ctx):
+        return (nearby(rng, params[0], ctx.rails_range),)
+
+    def random_material(self, rng, params, ctx, in_size):
+        return {"offset": int(rng.integers(0, 2 * (params[0] - 1)))}
+
+    def key_from_material(self, material, params, ctx, in_size):
+        return np.asarray([int(material["offset"]) % (2 * (params[0] - 1))], dtype=np.int32)
+
+    def keyspace_bits(self, params, ctx, in_size):
+        return math.log2(2 * (params[0] - 1))
+
+    def material_chars(self, params, ctx):
+        return 1
+
+    def cost(self, params, ctx, in_size):
+        return float(params[0]), 1.5, 1.0
+
+
+class MyszkowskiOp(OpSpec):
+    id, code, family = "A13", OP_MYSZ, "transposition"
+    names = {"ru": "Перестановка Мышковского", "en": "Myszkowski transposition", "he": "חילוף מישקובסקי"}
+    in_kinds = (LETTERS, DIGITS)
+    param_names = ("ширина",)
+
+    def key_length(self, params, ctx, in_size):
+        return params[0]
+
+    def random_params(self, rng, ctx):
+        return (random_in(rng, ctx.width_range),)
+
+    def mutate_params(self, params, rng, ctx):
+        return (nearby(rng, params[0], ctx.width_range),)
+
+    def random_material(self, rng, params, ctx, in_size):
+        # слово из немногих разных букв, чтобы были повторы (в этом и смысл шифра)
+        letters = rng.choice(ctx.letters, max(2, params[0] * 2 // 3), replace=False)
+        return {"keyword": rng.choice(letters, params[0]).astype(np.int32)}
+
+    def key_from_material(self, material, params, ctx, in_size):
+        return myszkowski_labels(fit_length(material["keyword"], params[0]))
+
+    def keyspace_bits(self, params, ctx, in_size):
+        return math.log2(fubini(params[0]))
+
+    def material_chars(self, params, ctx):
+        return params[0]
+
+    def cost(self, params, ctx, in_size):
+        return float(params[0]), 2.5, 1.0
+
+
+class IndicatorOp(OpSpec):
+    id, code, family = "A14", OP_INDICATOR, "indicator"
+    names = {"ru": "Индикатор сообщения", "en": "Message indicator", "he": "מחוון הודעה"}
+    in_kinds = (LETTERS, DIGITS)
+    param_names = ("длина основного ключа",)
+
+    def numba_params(self, params, ctx, in_size):
+        group = ctx.indicator_length
+        a, b = ctx.lags(max(params[0], group))
+        return [params[0], group, a, b]
+
+    def key_length(self, params, ctx, in_size):
+        return params[0] + ctx.indicator_length
+
+    def random_params(self, rng, ctx):
+        return (random_in(rng, ctx.seed_length),)
+
+    def mutate_params(self, params, rng, ctx):
+        return (nearby(rng, params[0], ctx.seed_length),)
+
+    def random_material(self, rng, params, ctx, in_size):
+        return {"main": rng.integers(0, in_size, params[0]).astype(np.int32),
+                "group": rng.integers(0, in_size, ctx.indicator_length).astype(np.int32)}
+
+    def key_from_material(self, material, params, ctx, in_size):
+        main = fit_length(material["main"], params[0]) % in_size
+        group = fit_length(material["group"], ctx.indicator_length) % in_size
+        return np.concatenate([main, group]).astype(np.int32)
+
+    def keyspace_bits(self, params, ctx, in_size):
+        return params[0] * math.log2(in_size)
+
+    def material_chars(self, params, ctx):
+        return params[0]
+
+    def cost(self, params, ctx, in_size):
+        return float(params[0] + 2 * ctx.indicator_length), 4.0, 1.0
+
+
+for _spec in (SubstitutionOp(), VigenereOp(), AutokeyOp(), HomophonicOp(), PolybiusOp(),
+              CheckerboardOp(), FractionationOp(), GammaOp(), ColumnarOp(), DisruptedOp(),
+              RouteOp(), RailFenceOp(), MyszkowskiOp(), IndicatorOp()):
+    register(_spec)
+CLASSIC_OPS = tuple(f"A{i}" for i in range(1, 15))
+
+
+# ============================================================================
+# app/evolve/benchmarks.py — Эталоны (SPEC.md, раздел 16): известные классические шифры для сравнения.
+# ============================================================================
+
+BENCHMARKS: dict[str, tuple[str, Genome]] = {
+    "simple": ("Простая замена", Genome((Stage("A1", (8,)),))),
+    "vigenere": ("Виженер", Genome((Stage("A2", (0, 7)),))),
+    "double_columnar": ("Двойная перестановка по столбцам",
+                        Genome((Stage("A9", (8,)), Stage("A9", (10,))))),
+    "adfgvx": ("ADFGVX-подобный (Полибий + перестановка)",
+               Genome((Stage("A5", (8,)), Stage("A9", (9,))))),
+    "vic": ("VIC-подобный (таблица с пропусками, две перестановки, индикатор)",
+            Genome((Stage("A6", (8,)), Stage("A9", (9,)), Stage("A10", (11,)), Stage("A14", (5,))))),
+}
 
 
 # ============================================================================
@@ -5820,11 +7989,208 @@ class StartTab(InfoTab):
 
 
 # ============================================================================
-# app/gui/tab_try.py — Вкладка «Испытать шифр» (SPEC.md, раздел 19, п. 9). Пока — пояснение и настройки.
+# app/gui/tab_try.py — Вкладка «Испытать шифр» (SPEC.md, раздел 19, п. 9).
 # ============================================================================
+
+CUSTOM = "__custom__"
+
+
+def secure_rng() -> np.random.Generator:
+    """Генератор для настоящих ключей пользователю (SPEC.md, раздел 3: модуль secrets)."""
+    return np.random.Generator(np.random.PCG64(secrets.randbits(128)))
+
 
 class TryTab(InfoTab):
     key = "try"
+
+    def build(self) -> None:
+        self.pipeline = None
+        self.materials: list[dict] = []
+        box = QGroupBox("Шифр")
+        grid = QGridLayout(box)
+        self.language = QComboBox()
+        for lang in ("en", "ru", "he"):
+            self.language.addItem(LANGUAGE_NAMES[lang].capitalize(), lang)
+        self.language.setCurrentIndex(1)
+        self.cipher = QComboBox()
+        for name, (title, genome) in BENCHMARKS.items():
+            self.cipher.addItem(f"Эталон: {title}", genome.canonical())
+        self.cipher.addItem("Своя цепочка (впишите ниже)", CUSTOM)
+        self.chain = QLineEdit()
+        self.chain.setToolTip("Цепочка этапов: операция(параметры) через «|», например A6(8)|A9(9).")
+        self.add_op = QComboBox()
+        for op in CLASSIC_OPS:
+            self.add_op.addItem(f"{op} {OPS[op].names['ru']}", op)
+        add_button = QPushButton("Добавить этап")
+        add_button.clicked.connect(self.append_stage)
+        apply_button = QPushButton("Применить цепочку")
+        apply_button.clicked.connect(self.rebuild)
+        grid.addWidget(QLabel("Язык:"), 0, 0)
+        grid.addWidget(self.language, 0, 1)
+        grid.addWidget(QLabel("Шифр:"), 0, 2)
+        grid.addWidget(self.cipher, 0, 3, 1, 3)
+        grid.addWidget(QLabel("Цепочка:"), 1, 0)
+        grid.addWidget(self.chain, 1, 1, 1, 4)
+        grid.addWidget(apply_button, 1, 5)
+        grid.addWidget(QLabel("Добавить:"), 2, 0)
+        grid.addWidget(self.add_op, 2, 1, 1, 4)
+        grid.addWidget(add_button, 2, 5)
+        self.summary = note_label("")
+        grid.addWidget(self.summary, 3, 0, 1, 6)
+        self.layout_.addWidget(box)
+
+        keys_box = QGroupBox("Ключ (можно исправить вручную)")
+        keys_layout = QVBoxLayout(keys_box)
+        self.keys = QTableWidget(0, 2)
+        self.keys.setHorizontalHeaderLabels(["Этап", "Что запомнить"])
+        self.keys.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+        self.keys.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        self.keys.verticalHeader().setVisible(False)
+        keys_layout.addWidget(self.keys)
+        new_key = QPushButton("Новый ключ")
+        new_key.setToolTip("Случайный ключ (модуль secrets — годится для настоящих сообщений).")
+        new_key.clicked.connect(self.new_key)
+        keys_layout.addWidget(new_key)
+        self.layout_.addWidget(keys_box)
+
+        text_box = QGroupBox("Текст")
+        text_layout = QGridLayout(text_box)
+        self.plain = QPlainTextEdit()
+        self.plain.setPlaceholderText("Открытый текст")
+        self.cipher_text = QPlainTextEdit()
+        self.cipher_text.setPlaceholderText("Шифртекст")
+        encrypt = QPushButton("Зашифровать ↓")
+        encrypt.clicked.connect(self.encrypt)
+        decrypt = QPushButton("Расшифровать ↑")
+        decrypt.clicked.connect(self.decrypt)
+        self.steps = QPlainTextEdit()
+        self.steps.setReadOnly(True)
+        self.steps.setPlaceholderText("Промежуточные результаты по этапам")
+        buttons = QHBoxLayout()
+        buttons.addWidget(encrypt)
+        buttons.addWidget(decrypt)
+        buttons.addStretch(1)
+        text_layout.addWidget(self.plain, 0, 0)
+        text_layout.addLayout(buttons, 1, 0)
+        text_layout.addWidget(self.cipher_text, 2, 0)
+        text_layout.addWidget(self.steps, 0, 1, 3, 1)
+        self.layout_.addWidget(text_box, 1)
+
+        self.cipher.currentIndexChanged.connect(self.preset_chosen)
+        self.language.currentIndexChanged.connect(lambda _i: self.rebuild())
+        self.preset_chosen()
+
+    # --- выбор шифра
+    def preset_chosen(self) -> None:
+        value = self.cipher.currentData()
+        if value != CUSTOM:
+            self.chain.setText(value.split(":", 1)[1])
+        self.rebuild()
+
+    def load_genome(self, genome: Genome) -> None:
+        """Показать шифр (например, найденный генетическим поиском)."""
+        self.cipher.blockSignals(True)
+        self.cipher.setCurrentIndex(self.cipher.findData(CUSTOM))
+        self.cipher.blockSignals(False)
+        self.chain.setText(genome.canonical().split(":", 1)[1])
+        self.rebuild()
+
+    def append_stage(self) -> None:
+        op = self.add_op.currentData()
+        ctx = self.context()
+        params = OPS[op].random_params(np.random.default_rng(), ctx)
+        text = self.chain.text().strip()
+        self.chain.setText((text + "|" if text else "") + Stage(op, params).label())
+        self.cipher.setCurrentIndex(self.cipher.findData(CUSTOM))
+        self.rebuild()
+
+    def context(self):
+        lang = self.language.currentData()
+        _, model = prepare(lang, self.settings)
+        return make_context(lang, self.settings, model.unigram)
+
+    def rebuild(self) -> None:
+        try:
+            genome = Genome.parse("A:" + self.chain.text().strip())
+            self.pipeline = build_pipeline(genome, self.context())
+        except (GenomeError, ValueError, KeyError) as exc:
+            self.pipeline = None
+            self.summary.setText(f"Цепочка не годится: {exc}")
+            self.keys.setRowCount(0)
+            return
+        p = self.pipeline
+        prep, per_letter, growth = p.cost()
+        minutes = (prep + per_letter * self.settings["cost.reference_length"]) \
+            * self.settings["cost.seconds_per_op"] / 60
+        self.summary.setText(
+            "Этапы: " + " → ".join(stage_title(spec, stage.params)
+                                   for spec, stage in zip(p.specs, p.genome.stages))
+            + f"\nКлюч: около {p.keyspace_bits():.0f} бит, запоминать {p.material_chars()} символов; "
+              f"вручную около {minutes:.0f} мин на {self.settings['cost.reference_length']} букв "
+              f"(без учёта ошибок); шифртекст длиннее в {growth:.2f} раза.")
+        self.new_key()
+
+    # --- ключ
+    def new_key(self) -> None:
+        if self.pipeline is None:
+            return
+        _, self.materials = self.pipeline.random_key(secure_rng())
+        self.keys.setRowCount(len(self.materials))
+        for i, (spec, stage, material) in enumerate(zip(self.pipeline.specs, self.pipeline.genome.stages,
+                                                        self.materials)):
+            title = QTableWidgetItem(stage_title(spec, stage.params))
+            title.setFlags(title.flags() & ~title.flags().ItemIsEditable)
+            self.keys.setItem(i, 0, title)
+            self.keys.setItem(i, 1, QTableWidgetItem(format_material(
+                material, self.pipeline.ctx, self.pipeline.kinds[i], int(self.pipeline.sizes[i]))))
+
+    def current_keys(self) -> np.ndarray:
+        p = self.pipeline
+        materials = []
+        for i, template in enumerate(self.materials):
+            text = self.keys.item(i, 1).text() if self.keys.item(i, 1) else ""
+            try:
+                materials.append(parse_material(text, template, p.ctx, p.kinds[i], int(p.sizes[i])))
+            except ValueError as exc:
+                raise ValueError(f"этап {i + 1}: {exc}") from exc
+        return p.key_from_materials(materials)
+
+    # --- зашифровка и расшифровка
+    def encrypt(self) -> None:
+        p = self.pipeline
+        if p is None:
+            return
+        try:
+            keys = self.current_keys()
+        except ValueError as exc:
+            QMessageBox.warning(self, "Ключ", str(exc))
+            return
+        plaintext = clean(self.plain.toPlainText(), p.ctx.alphabet)
+        if len(plaintext) == 0:
+            QMessageBox.information(self, "Текст", "Введите открытый текст на выбранном языке.")
+            return
+        steps = p.encrypt_steps(plaintext, keys)
+        lines = [f"Открытый текст после очистки ({len(plaintext)}): {decode(plaintext, p.ctx.alphabet)}"]
+        for i, (spec, stage) in enumerate(zip(p.specs, p.genome.stages)):
+            shown = format_stream(steps[i + 1], p.ctx, p.kinds[i + 1], int(p.sizes[i + 1]))
+            lines.append(f"\n{i + 1}. {stage_title(spec, stage.params)}\n{shown}")
+        self.cipher_text.setPlainText(format_stream(steps[-1], p.ctx, p.kinds[-1], int(p.sizes[-1])))
+        self.steps.setPlainText("\n".join(lines))
+
+    def decrypt(self) -> None:
+        p = self.pipeline
+        if p is None:
+            return
+        try:
+            keys = self.current_keys()
+            ciphertext = parse_stream(self.cipher_text.toPlainText(), p.ctx, p.kinds[-1], int(p.sizes[-1]))
+        except ValueError as exc:
+            QMessageBox.warning(self, "Расшифровка", str(exc))
+            return
+        plaintext = p.decrypt(ciphertext, keys)
+        text = format_stream(plaintext, p.ctx, "L", p.ctx.size)
+        self.steps.setPlainText(f"Расшифровано ({len(plaintext)} символов):\n{text}")
+        self.plain.setPlainText(text)
 
 
 # ============================================================================

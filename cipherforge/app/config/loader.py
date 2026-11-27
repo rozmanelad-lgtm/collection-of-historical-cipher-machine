@@ -221,6 +221,9 @@ class Schema:
         result = [int(v) for v in value]
         if spec.get("increasing") and any(a >= b for a, b in zip(result, result[1:])):
             raise SettingsError(t("validation", "increasing", label=label))
+        if spec.get("range") and (len(result) != 2 or result[0] > result[1]):
+            raise SettingsError(t("validation", "range", label=label,
+                                  min=format_number(spec["min"]), max=format_number(spec["max"])))
         return result
 
     @staticmethod

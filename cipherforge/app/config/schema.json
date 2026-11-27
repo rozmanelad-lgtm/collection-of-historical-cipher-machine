@@ -98,6 +98,213 @@
     "tab": "methods",
     "group": "methods.mode_a"
   },
+  "mode_a.ops.A1.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A2.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A3.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A4.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A5.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A6.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A7.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A8.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A9.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A10.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A11.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A12.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A13.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.ops.A14.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.required_ops": {
+    "type": "multichoice",
+    "choices": [
+      "A1",
+      "A2",
+      "A3",
+      "A4",
+      "A5",
+      "A6",
+      "A7",
+      "A8",
+      "A9",
+      "A10",
+      "A11",
+      "A12",
+      "A13",
+      "A14"
+    ],
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "mode_a.forbidden_ops": {
+    "type": "multichoice",
+    "choices": [
+      "A1",
+      "A2",
+      "A3",
+      "A4",
+      "A5",
+      "A6",
+      "A7",
+      "A8",
+      "A9",
+      "A10",
+      "A11",
+      "A12",
+      "A13",
+      "A14"
+    ],
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.ops"
+  },
+  "keys.keyword_length": {
+    "type": "int_list",
+    "min_items": 2,
+    "max_items": 2,
+    "range": true,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.keys",
+    "min": 2,
+    "max": 26
+  },
+  "keys.period_range": {
+    "type": "int_list",
+    "min_items": 2,
+    "max_items": 2,
+    "range": true,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.keys",
+    "min": 2,
+    "max": 40
+  },
+  "keys.width_range": {
+    "type": "int_list",
+    "min_items": 2,
+    "max_items": 2,
+    "range": true,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.keys",
+    "min": 2,
+    "max": 40
+  },
+  "keys.seed_length": {
+    "type": "int_list",
+    "min_items": 2,
+    "max_items": 2,
+    "range": true,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.keys",
+    "min": 2,
+    "max": 30
+  },
+  "keys.rails_range": {
+    "type": "int_list",
+    "min_items": 2,
+    "max_items": 2,
+    "range": true,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.keys",
+    "min": 2,
+    "max": 30
+  },
+  "keys.indicator_length": {
+    "type": "int",
+    "min": 2,
+    "max": 10,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.keys"
+  },
+  "keys.chain_lag_a": {
+    "type": "int",
+    "min": 0,
+    "max": 30,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.keys"
+  },
+  "keys.chain_lag_b": {
+    "type": "int",
+    "min": 0,
+    "max": 30,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.keys"
+  },
   "mode_b.max_stages": {
     "type": "int",
     "min": 1,
