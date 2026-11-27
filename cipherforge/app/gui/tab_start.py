@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import (QComboBox, QGroupBox, QHBoxLayout, QInputDialog, QL
 
 from app.config import derived
 from app.config.loader import SettingsError
+from app.gui.attack_views import CalibrationPanel
 from app.gui.tab_base import InfoTab, note_label
 
 
@@ -43,6 +44,8 @@ class StartTab(InfoTab):
         layout.addWidget(note_label("Подсказка: наведите мышь на любую настройку — появится пояснение. "
                                     "Основные настройки видны всегда, расширенные — по флажку ниже."))
         self.layout_.addWidget(box)
+        self.calibration = CalibrationPanel(self.settings)
+        self.layout_.addWidget(self.calibration)
         self.fill_profiles()
         self.update_estimate()
         self.hub.changed.connect(lambda _key: self.update_estimate())
@@ -97,3 +100,6 @@ class StartTab(InfoTab):
     def after_reset(self) -> None:
         self.fill_profiles()
         self.update_estimate()
+
+    def shutdown(self) -> None:
+        self.calibration.shutdown()

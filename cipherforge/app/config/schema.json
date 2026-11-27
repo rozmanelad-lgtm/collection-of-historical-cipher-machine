@@ -671,6 +671,15 @@
     "tab": "attacks",
     "group": "attacks.params"
   },
+  "attacks.T4.bonus": {
+    "type": "float",
+    "min": 0.1,
+    "max": 100,
+    "step": 0.5,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.params"
+  },
   "attacks.T5.messages": {
     "type": "int",
     "min": 2,
@@ -996,6 +1005,15 @@
     "type": "int",
     "min": 2,
     "max": 40,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.calibration"
+  },
+  "calibration.control_tolerance": {
+    "type": "float",
+    "min": 0.01,
+    "max": 0.5,
+    "step": 0.01,
     "level": "advanced",
     "tab": "attacks",
     "group": "attacks.calibration"

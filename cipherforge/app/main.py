@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import faulthandler
 import logging
+import multiprocessing
 import sys
 import traceback
 from pathlib import Path
@@ -103,6 +104,5 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    import multiprocessing
     multiprocessing.freeze_support()      # нужно для .exe (PyInstaller) с процессами-исполнителями
     sys.exit(main())

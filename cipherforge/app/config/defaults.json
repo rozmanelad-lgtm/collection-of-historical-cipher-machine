@@ -120,7 +120,8 @@
       "role": "training",
       "weight": 1.0,
       "known_length": 20,
-      "position_known": true
+      "position_known": true,
+      "bonus": 5.0
     },
     "T5": {
       "enabled": true,
@@ -224,7 +225,8 @@
     "text_length": 300,
     "min_accuracy": 0.9,
     "vigenere_period": 5,
-    "max_columnar_width": 10
+    "max_columnar_width": 10,
+    "control_tolerance": 0.1
   },
   "fitness": {
     "objectives": "two",

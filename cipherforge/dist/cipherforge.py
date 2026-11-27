@@ -49,7 +49,9 @@ import json
 import logging
 import lzma
 import math
+import multiprocessing
 import os
+import queue
 import re
 import secrets
 import sys
@@ -59,16 +61,17 @@ import traceback
 import unicodedata
 import urllib.request
 import zipfile
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from functools import lru_cache
 from itertools import product
 from pathlib import Path
+from statistics import NormalDist
 from typing import Any
 
 import numpy as np
-from PyQt6.QtCore import QObject, QThread, QUrl, Qt, pyqtSignal
-from PyQt6.QtGui import QDesktopServices
-from PyQt6.QtWidgets import QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMainWindow, QMessageBox, QPlainTextEdit, QProgressDialog, QPushButton, QScrollArea, QSpinBox, QTabWidget, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget
+from PyQt6.QtCore import QObject, QThread, QTimer, QUrl, Qt, pyqtSignal
+from PyQt6.QtGui import QColor, QDesktopServices
+from PyQt6.QtWidgets import QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMainWindow, QMessageBox, QPlainTextEdit, QProgressBar, QProgressDialog, QPushButton, QScrollArea, QSpinBox, QTabWidget, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget
 from numba import njit
 
 
@@ -79,48 +82,6 @@ from numba import njit
 APP_NAME = "ШифроКузня"
 APP_NAME_EN = "CipherForge"
 __version__ = "0.1.0"
-
-
-# ============================================================================
-# app/config/derived.py — Величины, которые вычисляются из настроек и не хранятся отдельно.
-# ============================================================================
-
-ATTACK_CODES = ("T1", "T2", "T3", "T4", "T5", "T6", "T7")
-
-
-def total_runs(s) -> int:
-    """Прогонов всего = популяция × поколения (раздел 17)."""
-    return s["ga.population"] * s["ga.generations"]
-
-
-def l2_candidates(s) -> int:
-    """Сколько лучших кандидатов поколения идёт на уровень 2 (не меньше одного)."""
-    return max(1, math.ceil(round(s["ga.population"] * s["ladder.l2.top_fraction"], 9)))
-
-
-def l3_attack_types(s) -> int:
-    """Типов атак на уровне 3: все включённые обучающие и резервные плюс усиленные."""
-    count = sum(1 for code in ATTACK_CODES if s[f"attacks.{code}.enabled"])
-    if s["attacks.reserve_boost.enabled"]:
-        count += sum(1 for code in s["attacks.reserve_boost.attacks"]
-                     if s[f"attacks.{code}.enabled"])
-    return count
-
-
-def estimate_attacks(s, languages=None) -> int:
-    """Ориентировочное число атак за весь прогон (как в таблице раздела 17).
-
-    Уровень 1: каждый прогон × атак на прогон.
-    Уровень 2: лучшие в каждом поколении × дополнительных атак.
-    Уровень 3: финалисты × типы атак × длины текста × повторы.
-    Всё — на каждом выбранном языке и для каждого перезапуска.
-    """
-    langs = len(s["run.languages"] if languages is None else languages)
-    level1 = total_runs(s) * s["ladder.l1.attacks_per_run"]
-    level2 = l2_candidates(s) * s["ga.generations"] * s["ladder.l2.extra_attacks"]
-    level3 = (s["ladder.l3.max_finalists"] * l3_attack_types(s)
-              * len(s["ladder.l3.text_lengths"]) * s["ladder.l3.repeats"])
-    return (level1 + level2 + level3) * langs * s["ga.restarts"]
 
 
 # ============================================================================
@@ -312,7 +273,8 @@ _TEXT_RESOURCES = {
       "role": "training",
       "weight": 1.0,
       "known_length": 20,
-      "position_known": true
+      "position_known": true,
+      "bonus": 5.0
     },
     "T5": {
       "enabled": true,
@@ -416,7 +378,8 @@ _TEXT_RESOURCES = {
     "text_length": 300,
     "min_accuracy": 0.9,
     "vigenere_period": 5,
-    "max_columnar_width": 10
+    "max_columnar_width": 10,
+    "control_tolerance": 0.1
   },
   "fitness": {
     "objectives": "two",
@@ -1605,6 +1568,15 @@ _TEXT_RESOURCES = {
     "tab": "attacks",
     "group": "attacks.params"
   },
+  "attacks.T4.bonus": {
+    "type": "float",
+    "min": 0.1,
+    "max": 100,
+    "step": 0.5,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.params"
+  },
   "attacks.T5.messages": {
     "type": "int",
     "min": 2,
@@ -1930,6 +1902,15 @@ _TEXT_RESOURCES = {
     "type": "int",
     "min": 2,
     "max": 40,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.calibration"
+  },
+  "calibration.control_tolerance": {
+    "type": "float",
+    "min": 0.01,
+    "max": 0.5,
+    "step": 0.01,
     "level": "advanced",
     "tab": "attacks",
     "group": "attacks.calibration"
@@ -2592,15 +2573,15 @@ _TEXT_RESOURCES = {
   "tab_info": {
     "start": {
       "stage": 6,
-      "text": "Профиль и основные параметры прогона: режим, языки, бюджет. Кнопки «Калибровать скорость», «Проверить оценщик», «Начать», «Пауза», «Продолжить», «Остановить» появятся вместе с поиском шифров."
+      "text": "Профиль и основные параметры прогона: режим, языки, бюджет. Уже работают «Проверить оценщик» (калибровка атак на слабых шифрах) и «Калибровать скорость». Кнопки «Начать», «Пауза», «Продолжить», «Остановить» появятся вместе с поиском шифров."
     },
     "methods": {
       "stage": 3,
       "text": "Настройки операций шифров. Сами операции режима A — этап 3, атомы режима B — этап 9."
     },
     "attacks": {
-      "stage": 4,
-      "text": "Настройки атак, проверок, уровней лестницы оценки и калибровки. Сами атаки и калибровка — этап 4."
+      "stage": 0,
+      "text": "Настройки атак T1–T7, проверок C1–C6, уровней лестницы оценки и калибровки. Атаки уже работают: проверить оценщик можно на вкладке «Старт», а свой шифр — на вкладке «Испытать шифр»."
     },
     "scoring": {
       "stage": 5,
@@ -2624,7 +2605,7 @@ _TEXT_RESOURCES = {
     },
     "try": {
       "stage": 0,
-      "text": "Испытайте любой шифр: эталон, свою цепочку из операций A1–A14 или (после поиска) найденный шифр. Ключ можно получить кнопкой «Новый ключ» или вписать вручную. Промежуточные результаты видны по этапам."
+      "text": "Испытайте любой шифр: эталон, свою цепочку из операций A1–A14 или (после поиска) найденный шифр. Ключ можно получить кнопкой «Новый ключ» или вписать вручную. Промежуточные результаты видны по этапам, а «Проверить атаками» покажет, какие атаки ломают этот шифр."
     },
     "help": {
       "stage": 7,
@@ -2904,6 +2885,10 @@ _TEXT_RESOURCES = {
       "label": "T4: место куска известно",
       "tip": "Если выключить, атакующий не знает, где стоит известный кусок, и перебирает позиции. По умолчанию место известно."
     },
+    "attacks.T4.bonus": {
+      "label": "T4: бонус за совпавшую букву",
+      "tip": "Насколько отжиг в атаке T4 ценит каждую букву, совпавшую с известным куском (в единицах логарифма вероятности n-грамм). Больше — сильнее держится за известный кусок. Разумно 2–10. По умолчанию 5."
+    },
     "attacks.T5.messages": {
       "label": "T5: сообщений на одном ключе",
       "tip": "Сколько сообщений, зашифрованных одним ключом, получает атакующий. По умолчанию 3."
@@ -3067,6 +3052,10 @@ _TEXT_RESOURCES = {
     "calibration.max_columnar_width": {
       "label": "Ширина перестановки, до",
       "tip": "Наибольшая ширина перестановки по столбцам в калибровке. По умолчанию 10."
+    },
+    "calibration.control_tolerance": {
+      "label": "Допуск контроля",
+      "tip": "Контроль калибровки: атаки получают вместо шифртекста случайный шум. Их точность должна отличаться от базовой линии языка не больше чем на эту величину. По умолчанию 0,1."
     },
     "fitness.objectives": {
       "label": "Цели отбора",
@@ -5849,6 +5838,45 @@ def stage_neighbor(op, p, key, m_in):
 
 
 @njit(cache=True)
+def stage_move(op, p, key, m_in):
+    """Ход отжига: обычно мелкое изменение (stage_neighbor), а у перестановок
+    иногда крупный ход — перенос столбца на другое место или сдвиг всех номеров
+    по кругу. Без них отжиг застревает на ключе, который даёт текст, сдвинутый
+    на одну букву."""
+    n = key.shape[0]
+    if (op == OP_COLUMNAR or op == OP_DISRUPTED) and n > 2:
+        r = np.random.random()
+        if r < 0.2:                                   # перенести один номер на другое место
+            a = np.random.randint(n)
+            b = np.random.randint(n)
+            v = key[a]
+            if a < b:
+                for t in range(a, b):
+                    key[t] = key[t + 1]
+            else:
+                for t in range(a, b, -1):
+                    key[t] = key[t - 1]
+            key[b] = v
+            return
+        if r < 0.3:                                   # прибавить ко всем номерам одно число по кругу
+            c = 1 + np.random.randint(n - 1)
+            for t in range(n):
+                key[t] = (key[t] + c) % n
+            return
+        if r < 0.35:                                  # сдвинуть весь ключ по кругу
+            c = 1 + np.random.randint(n - 1)
+            rolled = np.roll(key, c)
+            key[:] = rolled
+            return
+    elif op == OP_MYSZ and n > 2 and np.random.random() < 0.1:
+        c = 1 + np.random.randint(n - 1)
+        for t in range(n):
+            key[t] = (key[t] + c) % n
+        return
+    stage_neighbor(op, p, key, m_in)
+
+
+@njit(cache=True)
 def _move_cell(key, first, n, capacity, blanks_count):
     """Символ переезжает в случайную клетку (меняясь местами, если она занята)."""
     s = first + np.random.randint(n - first)
@@ -6224,175 +6252,6 @@ def check_genome(genome: Genome, ctxs: list[LangContext], allow_digits: bool = T
 
 def log2_factorial(n: int) -> float:
     return math.lgamma(n + 1) / math.log(2)
-
-
-# ============================================================================
-# app/core/normalize.py — Очистка текста (SPEC.md, раздел 6): из произвольного текста — массив кодов символов.
-# ============================================================================
-
-HEBREW_FINALS = str.maketrans("ךםןףץ", "כמנפצ")
-HEBREW_MAQAF = "־"
-_HEBREW_MARKS = re.compile("[֑-ׇ׳״]")   # огласовки, кантилляция, гереш, гершаим
-_GAPS = re.compile(r"\s+")
-
-
-def _prepare(text: str, alphabet: Alphabet) -> str:
-    """Приводит текст к символам алфавита; всё прочее превращает в пробелы."""
-    text = unicodedata.normalize("NFC", text)
-    if alphabet.lang == "he":
-        text = text.replace(HEBREW_MAQAF, " ")
-        text = _HEBREW_MARKS.sub("", text).translate(HEBREW_FINALS)
-    else:
-        text = text.upper()
-        if alphabet.lang == "ru":
-            if not alphabet.keep_yo:
-                text = text.replace("Ё", "Е")
-            if alphabet.hard_to_soft:
-                text = text.replace("Ъ", "Ь")
-    # Неизвестные символы → разрыв между словами (пробел), чтобы «слово,слово» не слиплось.
-    return _not_allowed(alphabet).sub(" ", text)
-
-
-@lru_cache(maxsize=None)
-def _not_allowed(alphabet: Alphabet) -> re.Pattern:
-    allowed = alphabet.letter_symbols + (DIGIT_SYMBOLS if alphabet.digits else "")
-    return re.compile("[^" + re.escape(allowed) + "]")
-
-
-def clean_text(text: str, alphabet: Alphabet) -> str:
-    """Очищенный текст в символах алфавита (пробел — SPACE_SYMBOL, если включён)."""
-    prepared = _prepare(text, alphabet)
-    if alphabet.space:
-        return _GAPS.sub(" ", prepared).strip().replace(" ", SPACE_SYMBOL)
-    return _GAPS.sub("", prepared)
-
-
-def encode(text: str, alphabet: Alphabet) -> np.ndarray:
-    """Строка из символов алфавита → массив кодов (int16)."""
-    table = {ord(ch): i for i, ch in enumerate(alphabet.symbols)}
-    codes = [table[ord(ch)] for ch in text]
-    return np.asarray(codes, dtype=np.int16)
-
-
-def clean(text: str, alphabet: Alphabet) -> np.ndarray:
-    """Произвольный текст → массив кодов символов алфавита."""
-    cleaned = clean_text(text, alphabet)
-    if alphabet.size <= 255:
-        # Быстро и для длинных корпусов: каждый символ → один байт с его кодом.
-        table = {ord(ch): chr(i) for i, ch in enumerate(alphabet.symbols)}
-        raw = cleaned.translate(table).encode("latin-1")
-        return np.frombuffer(raw, dtype=np.uint8).astype(np.int16)
-    return encode(cleaned, alphabet)
-
-
-def decode(codes, alphabet: Alphabet) -> str:
-    """Массив кодов → строка символов алфавита."""
-    symbols = alphabet.symbols
-    return "".join(symbols[int(c)] for c in codes)
-
-
-def letters_count(text: str, alphabet: Alphabet) -> int:
-    """Сколько символов алфавита останется после очистки."""
-    return len(clean_text(text, alphabet))
-
-
-# ============================================================================
-# app/core/display.py — Показ и разбор текстов и ключей для человека.
-# ============================================================================
-
-EXTRA_GLYPHS = "0123456789αβγδεζηθικλμνξοπρστυφχψωΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ"
-ROUTE_NAMES = ("спираль", "змейка по столбцам", "диагонали", "змейка по строкам")
-VARIANT_NAMES = ("Виженер", "Бофор", "вариант Бофора")
-
-
-def stream_symbols(ctx: LangContext, kind: str, size: int) -> str:
-    if kind == DIGITS:
-        return "0123456789"
-    return ctx.alphabet.symbols + EXTRA_GLYPHS[:max(0, size - ctx.size)]
-
-
-def format_stream(codes, ctx: LangContext, kind: str, size: int, group: int = 5) -> str:
-    symbols = stream_symbols(ctx, kind, size)
-    text = "".join(symbols[c] if 0 <= c < len(symbols) else "?" for c in np.asarray(codes))
-    if kind == DIGITS and group:
-        text = " ".join(text[i:i + group] for i in range(0, len(text), group))
-    return text
-
-
-def parse_stream(text: str, ctx: LangContext, kind: str, size: int) -> np.ndarray:
-    """Шифртекст, введённый человеком, → коды (пробелы и переводы строк пропускаются)."""
-    symbols = stream_symbols(ctx, kind, size)
-    index = {ch: i for i, ch in enumerate(symbols)}
-    text = re.sub(r"\s+", "", text)
-    if kind != DIGITS and ctx.lang != "he":
-        text = text.upper()
-    unknown = sorted({ch for ch in text if ch not in index})
-    if unknown:
-        raise ValueError("Непонятные символы: " + " ".join(unknown[:10]))
-    return np.asarray([index[ch] for ch in text], dtype=np.int32)
-
-
-# ------------------------------------------------------------------ ключевой материал
-
-FIELD_TITLES = {"keyword": "ключевое слово", "digits": "цифры", "blanks": "пустые клетки",
-                "route": "маршрут (0–3)", "offset": "сдвиг", "main": "основной ключ",
-                "group": "индикатор"}
-
-
-def format_material(material: dict, ctx: LangContext, kind: str, size: int) -> str:
-    """«ключевое слово: KRYPTOS; …» — так ключ этапа записывается для человека."""
-    parts = []
-    for name, value in material.items():
-        if name == "keyword":
-            text = "".join(ctx.alphabet.symbols[int(c)] for c in value)
-        elif name in ("digits", "blanks"):
-            text = "".join(str(int(c)) for c in value)
-        elif name in ("main", "group"):
-            text = format_stream(value, ctx, kind, size, group=0)
-        else:
-            text = str(value)
-        parts.append(f"{FIELD_TITLES.get(name, name)}: {text}")
-    return "; ".join(parts)
-
-
-def parse_material(text: str, template: dict, ctx: LangContext, kind: str, size: int) -> dict:
-    """Обратный разбор записи «поле: значение; …» по образцу (какие поля нужны)."""
-    titles = {title: name for name, title in FIELD_TITLES.items()}
-    found = {}
-    for part in text.split(";"):
-        if ":" not in part:
-            continue
-        title, _, value = part.partition(":")
-        name = titles.get(title.strip(), title.strip())
-        found[name] = value.strip()
-    material = {}
-    for name in template:
-        if name not in found or not found[name]:
-            raise ValueError(f"не указано поле «{FIELD_TITLES.get(name, name)}»")
-        value = found[name]
-        if name == "keyword":
-            codes = clean(value, ctx.alphabet)
-            codes = codes[codes < ctx.letters]
-            if len(codes) == 0:
-                raise ValueError("в ключевом слове нет букв этого языка")
-            material[name] = codes.astype(np.int32)
-        elif name in ("digits", "blanks"):
-            digits = [int(ch) for ch in value if ch.isdigit()]
-            if not digits:
-                raise ValueError(f"в поле «{FIELD_TITLES[name]}» нет цифр")
-            material[name] = np.asarray(digits, dtype=np.int32)
-        elif name in ("main", "group"):
-            material[name] = parse_stream(value, ctx, kind, size)
-        else:
-            material[name] = int(re.sub(r"\D", "", value) or "0")
-    return material
-
-
-def stage_title(spec: OpSpec, params: tuple, lang: str = "ru") -> str:
-    names = ", ".join(f"{name} {value}" for name, value in zip(spec.param_names, params))
-    if spec.id == "A2":
-        names = f"{VARIANT_NAMES[params[0]]}, период {params[1]}"
-    return f"{spec.id} {spec.names[lang]}" + (f" ({names})" if names else "")
 
 
 # ============================================================================
@@ -6987,6 +6846,1313 @@ CLASSIC_OPS = tuple(f"A{i}" for i in range(1, 15))
 
 
 # ============================================================================
+# app/core/normalize.py — Очистка текста (SPEC.md, раздел 6): из произвольного текста — массив кодов символов.
+# ============================================================================
+
+HEBREW_FINALS = str.maketrans("ךםןףץ", "כמנפצ")
+HEBREW_MAQAF = "־"
+_HEBREW_MARKS = re.compile("[֑-ׇ׳״]")   # огласовки, кантилляция, гереш, гершаим
+_GAPS = re.compile(r"\s+")
+
+
+def _prepare(text: str, alphabet: Alphabet) -> str:
+    """Приводит текст к символам алфавита; всё прочее превращает в пробелы."""
+    text = unicodedata.normalize("NFC", text)
+    if alphabet.lang == "he":
+        text = text.replace(HEBREW_MAQAF, " ")
+        text = _HEBREW_MARKS.sub("", text).translate(HEBREW_FINALS)
+    else:
+        text = text.upper()
+        if alphabet.lang == "ru":
+            if not alphabet.keep_yo:
+                text = text.replace("Ё", "Е")
+            if alphabet.hard_to_soft:
+                text = text.replace("Ъ", "Ь")
+    # Неизвестные символы → разрыв между словами (пробел), чтобы «слово,слово» не слиплось.
+    return _not_allowed(alphabet).sub(" ", text)
+
+
+@lru_cache(maxsize=None)
+def _not_allowed(alphabet: Alphabet) -> re.Pattern:
+    allowed = alphabet.letter_symbols + (DIGIT_SYMBOLS if alphabet.digits else "")
+    return re.compile("[^" + re.escape(allowed) + "]")
+
+
+def clean_text(text: str, alphabet: Alphabet) -> str:
+    """Очищенный текст в символах алфавита (пробел — SPACE_SYMBOL, если включён)."""
+    prepared = _prepare(text, alphabet)
+    if alphabet.space:
+        return _GAPS.sub(" ", prepared).strip().replace(" ", SPACE_SYMBOL)
+    return _GAPS.sub("", prepared)
+
+
+def encode(text: str, alphabet: Alphabet) -> np.ndarray:
+    """Строка из символов алфавита → массив кодов (int16)."""
+    table = {ord(ch): i for i, ch in enumerate(alphabet.symbols)}
+    codes = [table[ord(ch)] for ch in text]
+    return np.asarray(codes, dtype=np.int16)
+
+
+def clean(text: str, alphabet: Alphabet) -> np.ndarray:
+    """Произвольный текст → массив кодов символов алфавита."""
+    cleaned = clean_text(text, alphabet)
+    if alphabet.size <= 255:
+        # Быстро и для длинных корпусов: каждый символ → один байт с его кодом.
+        table = {ord(ch): chr(i) for i, ch in enumerate(alphabet.symbols)}
+        raw = cleaned.translate(table).encode("latin-1")
+        return np.frombuffer(raw, dtype=np.uint8).astype(np.int16)
+    return encode(cleaned, alphabet)
+
+
+def decode(codes, alphabet: Alphabet) -> str:
+    """Массив кодов → строка символов алфавита."""
+    symbols = alphabet.symbols
+    return "".join(symbols[int(c)] for c in codes)
+
+
+def letters_count(text: str, alphabet: Alphabet) -> int:
+    """Сколько символов алфавита останется после очистки."""
+    return len(clean_text(text, alphabet))
+
+
+# ============================================================================
+# app/lang/corpus.py — Корпуса текстов (SPEC.md, раздел 7): загрузка, очистка, разбиение 90/10.
+# ============================================================================
+
+CHUNK = 20_000
+BUILTIN_NAME = "встроенный стартовый корпус"
+
+
+@dataclass
+class Corpus:
+    lang: str
+    alphabet: Alphabet
+    stats: np.ndarray            # для статистики (90 %)
+    heldout: np.ndarray          # отложенная часть (10 %) — только для тестовых текстов
+    sources: list[str] = field(default_factory=list)
+    builtin: bool = False
+    digest: str = ""             # хеш очищенного текста, алфавита и разбиения
+
+    @property
+    def letters(self) -> int:
+        return len(self.stats) + len(self.heldout)
+
+
+def corpus_dir(lang: str) -> Path:
+    return CORPUS_DIR / lang
+
+
+def user_files(lang: str) -> list[Path]:
+    folder = corpus_dir(lang)
+    return sorted(folder.glob("*.txt")) if folder.is_dir() else []
+
+
+def read_texts(lang: str) -> tuple[list[tuple[str, str]], bool]:
+    """Тексты корпуса: файлы пользователя или встроенный стартовый корпус."""
+    files = user_files(lang)
+    if files:
+        return [(f.name, f.read_text(encoding="utf-8", errors="replace")) for f in files], False
+    data = lzma.decompress(resource_bytes(f"data/corpus/{lang}.txt.xz"))
+    return [(BUILTIN_NAME, data.decode("utf-8"))], True
+
+
+def split_heldout(codes: np.ndarray, fraction: float) -> tuple[np.ndarray, np.ndarray]:
+    """Делит по кускам: кусок i отложен, если floor((i+1)·доля) > floor(i·доля)."""
+    chunks = [codes[i:i + CHUNK] for i in range(0, len(codes), CHUNK)]
+    stats, heldout = [], []
+    for i, chunk in enumerate(chunks):
+        (heldout if int((i + 1) * fraction) > int(i * fraction) else stats).append(chunk)
+    empty = np.zeros(0, dtype=np.int16)
+    return (np.concatenate(stats) if stats else empty, np.concatenate(heldout) if heldout else empty)
+
+
+def load_corpus(lang: str, alphabet: Alphabet, heldout_fraction: float = 0.1) -> Corpus:
+    texts, builtin = read_texts(lang)
+    parts = [clean(text, alphabet) for _, text in texts]
+    codes = np.concatenate(parts) if parts else np.zeros(0, dtype=np.int16)
+    stats, heldout = split_heldout(codes, heldout_fraction)
+    digest = hashlib.sha256(codes.tobytes() + alphabet.symbols.encode("utf-8")
+                            + f"|{heldout_fraction}|{CHUNK}".encode()).hexdigest()[:16]
+    return Corpus(lang, alphabet, stats, heldout, [name for name, _ in texts], builtin, digest)
+
+
+def sample_heldout(corpus: Corpus, length: int, rng: np.random.Generator) -> np.ndarray:
+    """Случайный отрывок заданной длины из отложенной части (тестовый открытый текст)."""
+    if len(corpus.heldout) < length:
+        raise ValueError(f"Отложенная часть корпуса ({corpus.lang}) короче {length} символов")
+    start = int(rng.integers(0, len(corpus.heldout) - length + 1))
+    return corpus.heldout[start:start + length].copy()
+
+
+# ============================================================================
+# app/lang/ngrams.py — Языковые модели (SPEC.md, раздел 7): логарифмы вероятностей n-грамм.
+# ============================================================================
+
+CACHE_VERSION = 1
+
+
+@dataclass
+class LanguageModel:
+    lang: str
+    size: int                          # M — число символов алфавита
+    order: int                         # длина n-грамм для атак
+    tables: dict                       # n → плоский массив logp длины Mⁿ (float32)
+    unigram: np.ndarray                # вероятности символов
+    baseline: float                    # b = Σ p(x)²
+    digest: str
+
+    @property
+    def logp(self) -> np.ndarray:
+        """Таблица для атак (n = order)."""
+        return self.tables[self.order]
+
+
+def ngram_counts(codes: np.ndarray, size: int, n: int) -> np.ndarray:
+    """Частоты всех n-грамм: индекс n-граммы = Σ x[i+j]·M^(n−1−j)."""
+    if len(codes) < n:
+        return np.zeros(size ** n, dtype=np.int64)
+    windows = len(codes) - n + 1
+    index = np.zeros(windows, dtype=np.int64)
+    for j in range(n):
+        index = index * size + codes[j:j + windows].astype(np.int64)
+    return np.bincount(index, minlength=size ** n)
+
+
+def build_tables(codes: np.ndarray, size: int, max_n: int, k: float) -> tuple[dict, np.ndarray]:
+    tables = {}
+    unigram = None
+    for n in range(1, max_n + 1):
+        counts = ngram_counts(codes, size, n)
+        total = counts.sum()
+        probs = (counts + k) / (total + k * size ** n)
+        tables[n] = np.log(probs).astype(np.float32)
+        if n == 1:
+            unigram = counts / max(total, 1)
+    return tables, unigram
+
+
+def model_digest(corpus: Corpus, order: int, k: float) -> str:
+    text = f"{CACHE_VERSION}|{corpus.digest}|{corpus.alphabet.size}|{order}|{k}"
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def load_model(corpus: Corpus, order: int = 4, k: float = 0.5, use_cache: bool = True) -> LanguageModel:
+    """Модель из кеша cache/ или заново по корпусу."""
+    size = corpus.alphabet.size
+    max_n = max(order, 4)
+    digest = model_digest(corpus, order, k)
+    cache_file = CACHE_DIR / f"lm_{corpus.lang}_{digest}.npz"
+    if use_cache and cache_file.exists():
+        try:
+            data = np.load(cache_file)
+            tables = {n: data[f"logp{n}"] for n in range(1, max_n + 1)}
+            return LanguageModel(corpus.lang, size, order, tables, data["unigram"],
+                                 float(data["baseline"]), digest)
+        except (OSError, KeyError, ValueError):
+            pass                                   # испорченный кеш — пересчитаем
+    tables, unigram = build_tables(corpus.stats, size, max_n, k)
+    baseline = float(np.sum(unigram ** 2))
+    if use_cache:
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = cache_file.with_name(cache_file.name + ".tmp.npz")
+        np.savez(tmp, unigram=unigram, baseline=baseline,
+                 **{f"logp{n}": table for n, table in tables.items()})
+        tmp.replace(cache_file)
+    return LanguageModel(corpus.lang, size, order, tables, unigram, baseline, digest)
+
+
+@njit(cache=True)
+def score_codes(codes, logp, size, n):
+    """Сумма логарифмов вероятностей всех n-грамм текста (чем больше, тем «языковее»)."""
+    total = 0.0
+    index = 0                       # последние min(valid, n) символов как число в системе счисления size
+    top = size ** (n - 1)
+    valid = 0                       # сколько подряд символов из алфавита уже набрано
+    for i in range(codes.shape[0]):
+        c = codes[i]
+        if c < 0 or c >= size:      # символ не из алфавита языка — окно начинается заново
+            valid = 0
+            index = 0
+            total -= 20.0
+            continue
+        if valid >= n:              # убрать самый старый символ окна (без деления — так быстрее)
+            index -= codes[i - n] * top
+        index = index * size + c
+        valid += 1
+        if valid >= n:
+            total += logp[index]
+    return total
+
+
+def score(model: LanguageModel, codes: np.ndarray) -> float:
+    return float(score_codes(codes, model.logp, model.size, model.order))
+
+
+def accuracy(guess: np.ndarray, truth: np.ndarray) -> float:
+    """Доля верно восстановленных символов (тексты разной длины сравниваются по truth)."""
+    if len(truth) == 0:
+        return 0.0
+    n = min(len(guess), len(truth))
+    return float(np.count_nonzero(guess[:n] == truth[:n])) / len(truth)
+
+
+def normalized_accuracy(r: float, baseline: float) -> float:
+    """n = clip((r − b) / (1 − b), 0, 1)."""
+    return float(min(1.0, max(0.0, (r - baseline) / (1.0 - baseline))))
+
+
+# ============================================================================
+# app/lang/registry.py — Корпуса и языковые модели для всей программы (в каждом процессе — свой запас).
+# ============================================================================
+
+_prepared: dict[tuple, tuple[Corpus, LanguageModel]] = {}
+
+
+def language_key(lang: str, settings) -> tuple:
+    files = tuple((f.name, f.stat().st_size, f.stat().st_mtime_ns) for f in user_files(lang))
+    return (lang, settings["text.ru_keep_yo"], settings["text.ru_hard_to_soft"],
+            settings["text.space_as_symbol"], settings["text.digits"],
+            settings["corpus.heldout_fraction"], settings["lm.attack_ngram"],
+            settings["lm.smoothing_k"], files)
+
+
+def prepare(lang: str, settings) -> tuple[Corpus, LanguageModel]:
+    key = language_key(lang, settings)
+    if key not in _prepared:
+        alphabet = alphabet_from_settings(lang, settings)
+        corpus = load_corpus(lang, alphabet, settings["corpus.heldout_fraction"])
+        model = load_model(corpus, settings["lm.attack_ngram"], settings["lm.smoothing_k"])
+        _prepared[key] = (corpus, model)
+    return _prepared[key]
+
+
+def clear() -> None:
+    _prepared.clear()
+
+
+# ============================================================================
+# app/attacks/common.py — Общее для атак (SPEC.md, раздел 13): данные языка, испытание, результат.
+# ============================================================================
+
+@dataclass
+class LangData:
+    lang: str
+    corpus: Corpus
+    model: LanguageModel
+    ctx: LangContext
+
+
+def lang_data(lang: str, settings) -> LangData:
+    corpus, model = prepare(lang, settings)
+    return LangData(lang, corpus, model, make_context(lang, settings, model.unigram))
+
+
+@dataclass
+class Trial:
+    """Тестовый материал: открытый текст, ключ, шифртекст."""
+
+    genome: Genome
+    pipeline: Pipeline
+    plaintext: np.ndarray
+    keys: np.ndarray
+    materials: list
+    ciphertext: np.ndarray
+
+
+def make_trial(genome: Genome, data: LangData, length: int, rng: np.random.Generator,
+               pipeline: Pipeline | None = None, plaintext: np.ndarray | None = None) -> Trial:
+    pipeline = pipeline or build_pipeline(genome, data.ctx)
+    if plaintext is None:
+        plaintext = sample_heldout(data.corpus, length, rng).astype(np.int32)
+    keys, materials = pipeline.random_key(rng)
+    return Trial(genome, pipeline, plaintext, keys, materials, pipeline.encrypt(plaintext, keys))
+
+
+@dataclass
+class AttackResult:
+    attack: str
+    lang: str
+    applicable: bool
+    accuracy: float = 0.0
+    seconds: float = 0.0
+    note: str = ""
+    extra: dict = field(default_factory=dict)
+
+
+def not_applicable(attack: str, lang: str, why: str) -> AttackResult:
+    return AttackResult(attack, lang, False, 0.0, 0.0, why)
+
+
+def sa_params(settings, level: int, boost: float = 1.0) -> tuple[int, int]:
+    """(итераций, рестартов) отжига для уровня лестницы; усиленная атака — в boost раз больше."""
+    iterations = int(settings[f"ladder.l{level}.sa_iterations"] * boost)
+    restarts = max(1, int(round(settings[f"ladder.l{level}.sa_restarts"] * boost)))
+    return iterations, restarts
+
+
+def numba_seed(rng: np.random.Generator) -> int:
+    return int(rng.integers(0, 2**31 - 1))
+
+
+def flatten_texts(texts: list[np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
+    bounds = np.zeros(len(texts) + 1, dtype=np.int64)
+    for i, text in enumerate(texts):
+        bounds[i + 1] = bounds[i] + len(text)
+    return np.concatenate(texts).astype(np.int32), bounds
+
+
+def attacker_pipelines(trial: Trial, data: LangData, settings, level: int,
+                       rng: np.random.Generator, count: int) -> list[Pipeline]:
+    """Какие цепочки пробует атакующий. По умолчанию размеры секретных параметров
+    известны (фора); если настройка их скрывает — перебор в пределах диапазонов."""
+    if settings[f"ladder.l{level}.known_param_sizes"]:
+        return [trial.pipeline]
+    pipelines = []
+    for _ in range(max(1, count)):
+        stages = tuple(Stage(s.op, OPS[s.op].random_params(rng, data.ctx)) for s in trial.genome.stages)
+        try:
+            candidate = build_pipeline(Genome(stages, trial.genome.mode), data.ctx)
+        except ValueError:
+            continue
+        if candidate.kinds[-1] == trial.pipeline.kinds[-1]:
+            pipelines.append(candidate)
+    return pipelines or [trial.pipeline]
+
+
+class Timer:
+    def __enter__(self):
+        self.start = time.perf_counter()
+        return self
+
+    def __exit__(self, *exc):
+        self.seconds = time.perf_counter() - self.start
+        return False
+
+
+CLASSIC = CLASSIC_OPS     # чтобы операции были зарегистрированы до любой атаки
+
+
+# ============================================================================
+# app/attacks/bruteforce.py — Полный перебор (атака T7): все ключи, если секретное пространство не больше 2^N.
+# ============================================================================
+
+def stage_space(op: int, params, key_length: int, m_in: int) -> int:
+    """Число ключей этапа для перебора; −1 — слишком много или не перебирается."""
+    if op in (OP_COLUMNAR, OP_DISRUPTED):
+        return int(np.prod(np.arange(1, key_length + 1, dtype=np.float64))) if key_length <= 12 else -1
+    if op == OP_ROUTE:
+        return ROUTES
+    if op == OP_RAIL:
+        return 2 * (int(params[0]) - 1)
+    if op == OP_MYSZ:
+        return key_length ** key_length if key_length <= 8 else -1
+    if op in (OP_VIG, OP_AUTOKEY):
+        return m_in ** key_length if key_length <= 6 else -1
+    if op == OP_GAMMA:
+        return 10 ** key_length if key_length <= 9 else -1
+    if op == OP_INDICATOR:
+        main = int(params[0])
+        return m_in ** main if main <= 6 else -1
+    return -1
+
+
+@njit(cache=True)
+def _key_from_index(op, p, key, index, m_in):
+    n = key.shape[0]
+    if op == OP_COLUMNAR or op == OP_DISRUPTED:     # перестановка по номеру (факториальная система)
+        pool = np.arange(n).astype(np.int32)
+        size = n
+        for i in range(n):
+            f = 1
+            for t in range(2, size):
+                f *= t
+            pick = index // f
+            index = index % f
+            key[i] = pool[pick]
+            for t in range(pick, size - 1):
+                pool[t] = pool[t + 1]
+            size -= 1
+    elif op == OP_ROUTE or op == OP_RAIL:
+        key[0] = index
+    elif op == OP_MYSZ:
+        for i in range(n):
+            key[i] = index % n
+            index //= n
+    elif op == OP_VIG or op == OP_AUTOKEY:
+        for i in range(n):
+            key[i] = index % m_in
+            index //= m_in
+    elif op == OP_GAMMA:
+        for i in range(n):
+            key[i] = index % 10
+            index //= 10
+    elif op == OP_INDICATOR:
+        for i in range(p[0]):
+            key[i] = index % m_in
+            index //= m_in
+
+
+@njit(cache=True)
+def _set_keys(index, ops, params, keys, offsets, sizes, spaces):
+    rest = index
+    for s in range(ops.shape[0]):
+        _key_from_index(ops[s], params[s], keys[offsets[s]:offsets[s + 1]], rest % spaces[s], sizes[s])
+        rest //= spaces[s]
+
+
+@njit(cache=True)
+def brute_force(ct, ops, params, keys0, offsets, sizes, spaces, total, logp, lm_size, order):
+    """Все ключи по порядку; (лучший по n-граммам ключ, его оценка)."""
+    keys = keys0.copy()
+    best = keys0.copy()
+    best_score = -1e300
+    for index in range(total):
+        _set_keys(index, ops, params, keys, offsets, sizes, spaces)
+        value = score_codes(pipeline_decrypt(ct, ops, params, keys, offsets, sizes), logp, lm_size, order)
+        if value > best_score:
+            best_score = value
+            best[:] = keys
+    return best, best_score
+
+
+# ------------------------------------------------------------------ обвязка атаки T7
+
+def attack_t7(trial, data, settings, level, rng, boost=1.0):
+    p = trial.pipeline
+    spaces = []
+    for i in range(len(p.specs)):
+        space = stage_space(int(p.ops[i]), p.params[i], int(p.offsets[i + 1] - p.offsets[i]), int(p.sizes[i]))
+        if space < 0:
+            return not_applicable("T7", data.lang, f"у этапа {p.genome.stages[i].op} слишком много ключей")
+        spaces.append(space)
+    total = int(np.prod(np.asarray(spaces, dtype=np.float64)))
+    if total > 2 ** settings["attacks.T7.max_keyspace_bits"]:
+        return not_applicable("T7", data.lang, f"ключей больше 2^{settings['attacks.T7.max_keyspace_bits']}")
+    with Timer() as timer:
+        keys, _ = brute_force(trial.ciphertext.astype(np.int32), p.ops, p.params, p.random_key(rng)[0],
+                              p.offsets, p.sizes, np.asarray(spaces, np.int64), total,
+                              data.model.logp, data.model.size, data.model.order)
+        guess = p.decrypt(trial.ciphertext, keys)
+    return AttackResult("T7", data.lang, True, accuracy(guess, trial.plaintext), timer.seconds,
+                        extra={"keys_tried": total})
+
+
+# ============================================================================
+# app/attacks/sa_generic.py — Универсальный отжиг (атака T2) на numba: подбор ключа всей цепочки.
+# ============================================================================
+
+PROBES = 100          # пробных ходов для подбора начальной температуры
+
+
+@njit(cache=True)
+def joint_score(texts, bounds, ops, params, keys, offsets, sizes, logp, lm_size, order,
+                known_pos, known_vals, bonus):
+    """Сумма оценок расшифровок всех сообщений + бонус за известный кусок (в первом)."""
+    total = 0.0
+    for t in range(bounds.shape[0] - 1):
+        plain = pipeline_decrypt(texts[bounds[t]:bounds[t + 1]], ops, params, keys, offsets, sizes)
+        total += score_codes(plain, logp, lm_size, order)
+        if t == 0 and known_vals.shape[0] > 0:
+            if known_pos >= 0:
+                for j in range(known_vals.shape[0]):
+                    if known_pos + j < plain.shape[0] and plain[known_pos + j] == known_vals[j]:
+                        total += bonus
+            else:                                   # место куска неизвестно — лучшее совпадение
+                best = 0
+                for start in range(plain.shape[0] - known_vals.shape[0] + 1):
+                    hits = 0
+                    for j in range(known_vals.shape[0]):
+                        if plain[start + j] == known_vals[j]:
+                            hits += 1
+                    if hits > best:
+                        best = hits
+                total += bonus * best
+    return total
+
+
+@njit(cache=True)
+def _pick_stage(mutable_idx, weights_cum):
+    r = np.random.random() * weights_cum[-1]
+    for i in range(weights_cum.shape[0]):
+        if r < weights_cum[i]:
+            return mutable_idx[i]
+    return mutable_idx[-1]
+
+
+@njit(cache=True)
+def anneal(texts, bounds, ops, params, keys0, offsets, sizes, mutable, logp, lm_size, order,
+           iterations, restarts, accept0, known_pos, known_vals, bonus, seed, randomize):
+    """Возвращает (лучший ключ, лучшая оценка). mutable — какие этапы подбирать."""
+    np.random.seed(seed)
+    stages = ops.shape[0]
+    count = 0
+    for s in range(stages):
+        if mutable[s]:
+            count += 1
+    mutable_idx = np.empty(count, np.int64)
+    weights_cum = np.empty(count, np.float64)
+    acc = 0.0
+    k = 0
+    for s in range(stages):
+        if mutable[s]:
+            mutable_idx[k] = s
+            acc += max(1.0, np.log2(1.0 + offsets[s + 1] - offsets[s]))  # длинным ключам — больше ходов
+            weights_cum[k] = acc
+            k += 1
+    best_keys = keys0.copy()
+    best_score = -1e300
+    if count == 0:
+        best_score = joint_score(texts, bounds, ops, params, keys0, offsets, sizes, logp, lm_size,
+                                 order, known_pos, known_vals, bonus)
+        return best_keys, best_score
+    for restart in range(restarts):
+        keys = keys0.copy()
+        if randomize:
+            for s in range(stages):
+                if mutable[s]:
+                    stage_random_key(ops[s], params[s], keys[offsets[s]:offsets[s + 1]], sizes[s])
+        current = joint_score(texts, bounds, ops, params, keys, offsets, sizes, logp, lm_size,
+                              order, known_pos, known_vals, bonus)
+        # Начальная температура (формула Киркпатрика): средний проигрыш случайного
+        # ухудшающего хода принимается с вероятностью accept0 (по умолчанию 0,8).
+        losses = np.empty(PROBES, np.float64)
+        worse_n = 0
+        for probe in range(PROBES):
+            s = _pick_stage(mutable_idx, weights_cum)
+            segment = keys[offsets[s]:offsets[s + 1]]
+            backup = segment.copy()
+            stage_move(ops[s], params[s], segment, sizes[s])
+            trial = joint_score(texts, bounds, ops, params, keys, offsets, sizes, logp, lm_size,
+                                order, known_pos, known_vals, bonus)
+            if trial < current:
+                losses[worse_n] = current - trial
+                worse_n += 1
+            segment[:] = backup
+        t_start = (np.mean(losses[:worse_n]) / -np.log(accept0)) if worse_n > 0 else 1.0
+        t_end = t_start * 1e-3
+        ratio = t_end / t_start
+        local_best = current
+        local_keys = keys.copy()
+        for it in range(iterations):
+            temperature = t_start * ratio ** (it / iterations)
+            s = _pick_stage(mutable_idx, weights_cum)
+            segment = keys[offsets[s]:offsets[s + 1]]
+            backup = segment.copy()
+            stage_move(ops[s], params[s], segment, sizes[s])
+            trial = joint_score(texts, bounds, ops, params, keys, offsets, sizes, logp, lm_size,
+                                order, known_pos, known_vals, bonus)
+            delta = trial - current
+            if delta >= 0 or np.random.random() < np.exp(delta / temperature):
+                current = trial
+                if current > local_best:
+                    local_best = current
+                    local_keys[:] = keys
+            else:
+                segment[:] = backup
+        if local_best > best_score:
+            best_score = local_best
+            best_keys = local_keys.copy()
+    return best_keys, best_score
+
+
+# ------------------------------------------------------------------ обвязка атаки T2
+
+def run_universal(trial, data, settings, level, rng, boost=1.0, mutable=None, keys0=None,
+                  texts=None, known=None, pipelines=None):
+    """Отжиг по ключу цепочки; атакующий выбирает лучший вариант по своей оценке (n-граммы),
+    точность считается потом по выбранному. Возвращает (ключ, цепочка, оценка)."""
+    iterations, restarts = sa_params(settings, level, boost)
+    candidates = pipelines or attacker_pipelines(trial, data, settings, level, rng, restarts)
+    texts = texts if texts is not None else [trial.ciphertext]
+    flat, bounds = flatten_texts(texts)
+    known_pos, known_vals, bonus = known if known else (-1, np.zeros(0, np.int32), 0.0)
+    best = (None, None, -np.inf)
+    for pipeline in candidates:
+        start = keys0 if keys0 is not None and pipeline is trial.pipeline else pipeline.random_key(rng)[0]
+        mask = mutable if mutable is not None and pipeline is trial.pipeline \
+            else np.ones(len(pipeline.specs), np.bool_)
+        keys, score = anneal(flat, bounds, pipeline.ops, pipeline.params, start.astype(np.int32),
+                             pipeline.offsets, pipeline.sizes, mask, data.model.logp, data.model.size,
+                             data.model.order, iterations, restarts if len(candidates) == 1 else 1,
+                             settings["attacks.sa_initial_accept"], known_pos, known_vals, bonus,
+                             numba_seed(rng), True)
+        if score > best[2]:
+            best = (keys, pipeline, score)
+    return best
+
+
+def attack_t2(trial, data, settings, level, rng, boost=1.0):
+    with Timer() as timer:
+        keys, pipeline, _ = run_universal(trial, data, settings, level, rng, boost)
+        guess = pipeline.decrypt(trial.ciphertext, keys)
+    return AttackResult("T2", data.lang, True, accuracy(guess, trial.plaintext), timer.seconds)
+
+
+# ============================================================================
+# app/attacks/depth.py — Атака T5: несколько сообщений на одном ключе.
+# ============================================================================
+
+def extra_messages(trial, data, count: int, rng) -> tuple[list, list]:
+    """Ещё count сообщений тем же ключом: (шифртексты, открытые тексты)."""
+    texts, plains = [], []
+    for _ in range(count):
+        plain = sample_heldout(data.corpus, len(trial.plaintext), rng).astype(np.int32)
+        keys = trial.pipeline.new_message(trial.keys, rng)
+        texts.append(trial.pipeline.encrypt(plain, keys))
+        plains.append(plain)
+    return texts, plains
+
+
+def attack_t5(trial, data, settings, level, rng, boost=1.0):
+    count = max(2, int(settings["attacks.T5.messages"]))
+    with Timer() as timer:
+        texts, plains = extra_messages(trial, data, count - 1, rng)
+        texts, plains = [trial.ciphertext] + texts, [trial.plaintext] + plains
+        keys, pipeline, _ = run_universal(trial, data, settings, level, rng, boost, texts=texts)
+        hits = total = 0
+        for text, plain in zip(texts, plains):
+            guess = pipeline.decrypt(text, keys)
+            n = min(len(guess), len(plain))
+            hits += int(np.count_nonzero(guess[:n] == plain[:n]))
+            total += len(plain)
+    return AttackResult("T5", data.lang, True, hits / max(total, 1), timer.seconds,
+                        extra={"messages": count})
+
+
+# ============================================================================
+# app/attacks/known_plaintext.py — Атака T4: известный кусок открытого текста.
+# ============================================================================
+
+def known_piece(trial, settings, rng) -> tuple[int, np.ndarray]:
+    """(начало, буквы) известного куска внутри открытого текста."""
+    n = len(trial.plaintext)
+    c = max(1, min(int(settings["attacks.T4.known_length"]), n - 1))
+    start = int(rng.integers(0, n - c + 1))
+    return start, trial.plaintext[start:start + c].astype(np.int32)
+
+
+def accuracy_outside(guess: np.ndarray, truth: np.ndarray, start: int, length: int) -> float:
+    """Доля верных символов вне известного куска."""
+    mask = np.ones(len(truth), dtype=bool)
+    mask[start:start + length] = False
+    if not mask.any():
+        return 0.0
+    n = min(len(guess), len(truth))
+    hits = np.zeros(len(truth), dtype=bool)
+    hits[:n] = guess[:n] == truth[:n]
+    return float(np.count_nonzero(hits & mask)) / int(np.count_nonzero(mask))
+
+
+def attack_t4(trial, data, settings, level, rng, boost=1.0):
+    start, piece = known_piece(trial, settings, rng)
+    position = start if settings["attacks.T4.position_known"] else -1
+    with Timer() as timer:
+        keys, pipeline, _ = run_universal(trial, data, settings, level, rng, boost,
+                                          known=(position, piece, float(settings["attacks.T4.bonus"])))
+        guess = pipeline.decrypt(trial.ciphertext, keys)
+    return AttackResult("T4", data.lang, True, accuracy_outside(guess, trial.plaintext, start, len(piece)),
+                        timer.seconds, extra={"known": len(piece), "position_known": position >= 0})
+
+
+# ============================================================================
+# app/attacks/layered.py — Послойная атака T3 («разделяй и властвуй»).
+# ============================================================================
+
+TRANSPOSITION_OPS = (OP_COLUMNAR, OP_DISRUPTED, OP_ROUTE, OP_RAIL, OP_MYSZ)
+COMMUTING_OPS = (OP_SUBST,)     # меняются местами с любой перестановкой
+
+
+@njit(cache=True)
+def pair_ic(text, size):
+    """Нормированный индекс совпадений пар соседних символов (у случайного текста ≈ 1)."""
+    counts = np.zeros(size * size, np.int64)
+    n = 0
+    for i in range(text.shape[0] - 1):
+        a = text[i]
+        b = text[i + 1]
+        if 0 <= a < size and 0 <= b < size:
+            counts[a * size + b] += 1
+            n += 1
+    if n < 2:
+        return 0.0
+    total = 0.0
+    for c in range(size * size):
+        total += counts[c] * (counts[c] - 1)
+    return total / (n * (n - 1)) * size * size
+
+
+@njit(cache=True)
+def pair_anneal(ct, ops, params, keys0, offsets, sizes, size, iterations, restarts, accept0, seed):
+    """Отжиг ключа блока перестановок по pair_ic. Возвращает (ключ, оценка)."""
+    np.random.seed(seed)
+    stages = ops.shape[0]
+    best_keys = keys0.copy()
+    best_score = -1e300
+    for restart in range(restarts):
+        keys = keys0.copy()
+        for s in range(stages):
+            stage_random_key(ops[s], params[s], keys[offsets[s]:offsets[s + 1]], sizes[s])
+        current = pair_ic(pipeline_decrypt(ct, ops, params, keys, offsets, sizes), size)
+        worse_sum, worse_n = 0.0, 0
+        for probe in range(60):
+            s = np.random.randint(stages)
+            segment = keys[offsets[s]:offsets[s + 1]]
+            backup = segment.copy()
+            stage_move(ops[s], params[s], segment, sizes[s])
+            trial = pair_ic(pipeline_decrypt(ct, ops, params, keys, offsets, sizes), size)
+            if trial < current:
+                worse_sum += current - trial
+                worse_n += 1
+            segment[:] = backup
+        t_start = (worse_sum / worse_n) / -np.log(accept0) if worse_n > 0 else 1.0
+        local_best = current
+        local_keys = keys.copy()
+        for it in range(iterations):
+            temperature = t_start * 1e-3 ** (it / iterations)
+            s = np.random.randint(stages)
+            segment = keys[offsets[s]:offsets[s + 1]]
+            backup = segment.copy()
+            stage_move(ops[s], params[s], segment, sizes[s])
+            trial = pair_ic(pipeline_decrypt(ct, ops, params, keys, offsets, sizes), size)
+            delta = trial - current
+            if delta >= 0 or np.random.random() < np.exp(delta / temperature):
+                current = trial
+                if current > local_best:
+                    local_best = current
+                    local_keys[:] = keys
+            else:
+                segment[:] = backup
+        if local_best > best_score:
+            best_score = local_best
+            best_keys = local_keys.copy()
+    return best_keys, best_score
+
+
+def outer_block(pipeline) -> tuple[int, int] | None:
+    """Этапы [начало, конец) внешнего блока перестановок или None."""
+    ops = [int(op) for op in pipeline.ops]
+    j = len(ops) - 1
+    while j >= 0 and ops[j] in COMMUTING_OPS:
+        j -= 1
+    if j < 0 or ops[j] not in TRANSPOSITION_OPS:
+        return None
+    end = j + 1
+    while j >= 0 and ops[j] in TRANSPOSITION_OPS:
+        j -= 1
+    return j + 1, end
+
+
+def solve_layers(pipeline, trial, data, settings, level, rng, boost=1.0):
+    """Обе фазы для одной цепочки атакующего. Возвращает (ключ, оценка по n-граммам)."""
+    iterations, restarts = sa_params(settings, level, boost)
+    accept0 = settings["attacks.sa_initial_accept"]
+    start, end = outer_block(pipeline)
+    keys = pipeline.random_key(rng)[0]
+    base = int(pipeline.offsets[start])
+    sub_offsets = (pipeline.offsets[start:end + 1] - base).astype(np.int32)
+    block_keys, _ = pair_anneal(trial.ciphertext.astype(np.int32), pipeline.ops[start:end],
+                                pipeline.params[start:end], keys[base:int(pipeline.offsets[end])].copy(),
+                                sub_offsets, pipeline.sizes[start:end + 1], int(pipeline.sizes[start]),
+                                iterations, restarts, accept0, numba_seed(rng))
+    keys[base:int(pipeline.offsets[end])] = block_keys
+    mutable = np.ones(len(pipeline.specs), np.bool_)
+    mutable[start:end] = False
+    randomize = bool(mutable.any())
+    if not randomize:                       # других этапов нет — доводка всего ключа
+        mutable[:] = True
+    flat = trial.ciphertext.astype(np.int32)
+    bounds = np.array([0, len(flat)], np.int64)
+    return anneal(flat, bounds, pipeline.ops, pipeline.params, keys, pipeline.offsets, pipeline.sizes,
+                  mutable, data.model.logp, data.model.size, data.model.order, iterations, restarts,
+                  accept0, -1, np.zeros(0, np.int32), 0.0, numba_seed(rng), randomize)
+
+
+def attack_t3(trial, data, settings, level, rng, boost=1.0):
+    if outer_block(trial.pipeline) is None:
+        return not_applicable("T3", data.lang, "нет внешних перестановок")
+    with Timer() as timer:
+        _, restarts = sa_params(settings, level, boost)
+        best = (None, None, -np.inf)
+        for pipeline in attacker_pipelines(trial, data, settings, level, rng, restarts):
+            if outer_block(pipeline) is None:
+                continue
+            keys, score = solve_layers(pipeline, trial, data, settings, level, rng, boost)
+            if score > best[2]:
+                best = (keys, pipeline, score)
+        keys, pipeline, _ = best
+        guess = pipeline.decrypt(trial.ciphertext, keys)
+    return AttackResult("T3", data.lang, True, accuracy(guess, trial.plaintext), timer.seconds)
+
+
+# ============================================================================
+# app/attacks/mono.py — Подбор простой замены отжигом (атака T1; с периодом — основа атаки T6).
+# ============================================================================
+
+@njit(cache=True)
+def apply_map(ct, mapping, period):
+    out = np.empty(ct.shape[0], np.int32)
+    for i in range(ct.shape[0]):
+        c = ct[i]
+        out[i] = mapping[i % period, c] if 0 <= c < mapping.shape[1] else -1
+    return out
+
+
+@njit(cache=True)
+def frequency_map(ct, ct_size, period, letter_order):
+    """Начальная замена: в каждом столбце частые символы → частые буквы языка."""
+    mapping = np.zeros((period, ct_size), np.int32)
+    for j in range(period):
+        counts = np.zeros(ct_size, np.int64)
+        for i in range(j, ct.shape[0], period):
+            if 0 <= ct[i] < ct_size:
+                counts[ct[i]] += 1
+        order = np.argsort(-counts)
+        for rank in range(ct_size):
+            mapping[j, order[rank]] = letter_order[rank % letter_order.shape[0]]
+    return mapping
+
+
+@njit(cache=True)
+def _map_move(mapping, period, ct_size, lm_size, bijective):
+    """Ход отжига по замене; возвращает (столбец, a, старое a, b, старое b), b = −1 — без обмена."""
+    j = np.random.randint(period)
+    a = np.random.randint(ct_size)
+    old_a = mapping[j, a]
+    if bijective or np.random.random() < 0.8:          # обмен двух замен
+        b = np.random.randint(ct_size - 1)
+        if b >= a:
+            b += 1
+        old_b = mapping[j, b]
+        mapping[j, a] = old_b
+        mapping[j, b] = old_a
+        return j, a, old_a, b, old_b
+    mapping[j, a] = np.random.randint(lm_size)          # один символ — на другую букву
+    return j, a, old_a, -1, 0
+
+
+@njit(cache=True)
+def mono_anneal(ct, ct_size, period, start_map, logp, lm_size, order, iterations, restarts,
+                accept0, seed, bijective):
+    np.random.seed(seed)
+    best_map = start_map.copy()
+    best_score = score_codes(apply_map(ct, best_map, period), logp, lm_size, order)
+    if ct_size < 2:
+        return best_map, best_score
+    for restart in range(restarts):
+        mapping = start_map.copy()
+        if restart > 0:                              # следующие попытки — с перемешанного начала
+            for j in range(period):
+                for t in range(ct_size):
+                    a = np.random.randint(ct_size)
+                    tmp = mapping[j, t]
+                    mapping[j, t] = mapping[j, a]
+                    mapping[j, a] = tmp
+        current = score_codes(apply_map(ct, mapping, period), logp, lm_size, order)
+        worse_sum, worse_n = 0.0, 0
+        for probe in range(60):
+            j, a, old_a, b, old_b = _map_move(mapping, period, ct_size, lm_size, bijective)
+            trial = score_codes(apply_map(ct, mapping, period), logp, lm_size, order)
+            if trial < current:
+                worse_sum += current - trial
+                worse_n += 1
+            mapping[j, a] = old_a
+            if b >= 0:
+                mapping[j, b] = old_b
+        t_start = (worse_sum / worse_n) / -np.log(accept0) if worse_n > 0 else 1.0
+        local_best, local_map = current, mapping.copy()
+        for it in range(iterations):
+            temperature = t_start * 1e-3 ** (it / iterations)
+            j, a, old_a, b, old_b = _map_move(mapping, period, ct_size, lm_size, bijective)
+            trial = score_codes(apply_map(ct, mapping, period), logp, lm_size, order)
+            delta = trial - current
+            if delta >= 0 or np.random.random() < np.exp(delta / temperature):
+                current = trial
+                if current > local_best:
+                    local_best = current
+                    local_map[:, :] = mapping
+            else:
+                mapping[j, a] = old_a
+                if b >= 0:
+                    mapping[j, b] = old_b
+        if local_best > best_score:
+            best_score = local_best
+            best_map = local_map.copy()
+    return best_map, best_score
+
+
+# ------------------------------------------------------------------ обвязка атаки T1
+
+def letter_order(model) -> np.ndarray:
+    return np.argsort(-model.unigram).astype(np.int32)
+
+
+def solve_substitution(ct, ct_size, period, start, model, settings, level, rng, boost=1.0):
+    """Отжиг периодической замены из начальной; (замена, оценка)."""
+    iterations, restarts = sa_params(settings, level, boost)
+    return mono_anneal(ct, ct_size, period, start, model.logp, model.size, model.order, iterations,
+                       restarts, settings["attacks.sa_initial_accept"], numba_seed(rng),
+                       ct_size == model.size)
+
+
+def attack_t1(trial, data, settings, level, rng, boost=1.0):
+    if len(trial.ciphertext) != len(trial.plaintext):
+        return not_applicable("T1", data.lang, "длина шифртекста не равна длине открытого текста")
+    with Timer() as timer:
+        ct = trial.ciphertext.astype(np.int32)
+        ct_size = int(trial.pipeline.sizes[-1])
+        start = frequency_map(ct, ct_size, 1, letter_order(data.model))
+        mapping, _ = solve_substitution(ct, ct_size, 1, start, data.model, settings, level, rng, boost)
+        guess = apply_map(ct, mapping, 1)
+    return AttackResult("T1", data.lang, True, accuracy(guess, trial.plaintext), timer.seconds)
+
+
+# ============================================================================
+# app/attacks/checks.py — Проверки C1–C6 (SPEC.md, раздел 12): дешёвые тесты шифртекста и ключа.
+# ============================================================================
+
+PERIOD_SHUFFLES = 40      # сколько раз перемешивать текст в проверке C2
+MIN_COLUMN = 10           # C2: в столбце не меньше стольких символов
+
+
+@njit(cache=True)
+def normalized_ic(codes, size, start, step):
+    counts = np.zeros(size, np.int64)
+    n = 0
+    for i in range(start, codes.shape[0], step):
+        c = codes[i]
+        if 0 <= c < size:
+            counts[c] += 1
+            n += 1
+    if n < 2:
+        return 1.0
+    total = 0.0
+    for c in range(size):
+        total += counts[c] * (counts[c] - 1)
+    return total / (n * (n - 1)) * size
+
+
+def check_ic(ct: np.ndarray, size: int, language_ic: float, letters: int) -> float:
+    e_lang = language_ic * letters
+    e_ct = normalized_ic(ct, size, 0, 1)
+    if e_lang <= 1.0:
+        return 1.0
+    return float(min(1.0, max(0.0, (e_lang - e_ct) / (e_lang - 1.0))))
+
+
+@njit(cache=True)
+def mean_column_ic(codes, size, k):
+    total = 0.0
+    for j in range(k):
+        total += normalized_ic(codes, size, j, k)
+    return total / k
+
+
+@njit(cache=True)
+def period_z(codes, size, max_period, shuffles, seed):
+    """z-оценки периодов 2…max_period (по индексу; для слишком длинных периодов — 0)."""
+    np.random.seed(seed)
+    kmax = min(max_period, codes.shape[0] // MIN_COLUMN)
+    z = np.zeros(max(kmax, 1) + 1)
+    if kmax < 2:
+        return z
+    observed = np.zeros(kmax + 1)
+    for k in range(2, kmax + 1):
+        observed[k] = mean_column_ic(codes, size, k)
+    sums = np.zeros(kmax + 1)
+    squares = np.zeros(kmax + 1)
+    work = codes.copy()
+    for r in range(shuffles):
+        np.random.shuffle(work)
+        for k in range(2, kmax + 1):
+            v = mean_column_ic(work, size, k)
+            sums[k] += v
+            squares[k] += v * v
+    for k in range(2, kmax + 1):
+        mean = sums[k] / shuffles
+        var = squares[k] / shuffles - mean * mean
+        z[k] = (observed[k] - mean) / np.sqrt(var) if var > 1e-12 else 0.0
+    return z
+
+
+def familywise_z(z: float, tests: int) -> float:
+    """z-оценка с поправкой Бонферрони: p = tests · P(Z > z), обратно в z."""
+    if z <= 0:
+        return 0.0
+    p = min(0.5, max(tests * 0.5 * math.erfc(z / math.sqrt(2.0)), 1e-300))
+    return -NormalDist().inv_cdf(p)
+
+
+def check_period(ct: np.ndarray, size: int, max_period: int, threshold: float,
+                 rng: np.random.Generator) -> tuple[float, int]:
+    """(оценка, найденный период или 0)."""
+    z = period_z(np.asarray(ct, dtype=np.int32), size, max_period, PERIOD_SHUFFLES,
+                 int(rng.integers(0, 2**31 - 1)))
+    best_k = int(np.argmax(z))
+    best_z = familywise_z(float(z[best_k]), max(1, len(z) - 2))
+    if best_z <= threshold:
+        return 1.0, 0
+    return float(max(0.0, 1.0 - (best_z - threshold) / threshold)), best_k
+
+
+def check_repeats(ct: np.ndarray, size: int, n: int = 3) -> float:
+    if len(ct) < n + 1:
+        return 1.0
+    windows = len(ct) - n + 1
+    index = np.zeros(windows, dtype=np.int64)
+    for j in range(n):
+        index = index * size + ct[j:j + windows].astype(np.int64)
+    _, counts = np.unique(index, return_counts=True)
+    observed = float(np.sum(counts * (counts - 1) / 2))
+    expected = windows * (windows - 1) / 2 / float(size) ** n
+    if observed <= expected or observed == 0:
+        return 1.0
+    return float(min(1.0, expected / observed))
+
+
+def check_smoothness(pipeline, keys, ct, plaintext, baseline, steps, rng, trials: int = 3) -> float:
+    worst = 0.0
+    for count in steps:
+        for _ in range(trials):
+            spoiled = keys.copy()
+            for _ in range(count):
+                s = int(rng.integers(0, len(pipeline.specs)))
+                segment = spoiled[pipeline.offsets[s]:pipeline.offsets[s + 1]]
+                if len(segment):
+                    stage_neighbor(pipeline.ops[s], pipeline.params[s], segment, pipeline.sizes[s])
+            guess = pipeline.decrypt(ct, spoiled)
+            worst = max(worst, normalized_accuracy(accuracy(guess, plaintext), baseline))
+    return 1.0 - worst
+
+
+def check_diffusion(pipeline, keys, plaintext, rng, trials: int = 5) -> float:
+    base = pipeline.encrypt(plaintext, keys)
+    fractions = []
+    for _ in range(trials):
+        changed = plaintext.copy()
+        i = int(rng.integers(0, len(changed)))
+        changed[i] = (changed[i] + int(rng.integers(1, pipeline.ctx.size))) % pipeline.ctx.size
+        other = pipeline.encrypt(changed, keys)
+        n = min(len(base), len(other))
+        differ = int(np.count_nonzero(base[:n] != other[:n])) + abs(len(base) - len(other))
+        fractions.append(differ / max(len(base), 1))
+    return float(np.mean(fractions))
+
+
+def check_key_size(bits: float, full_bits: float) -> float:
+    return float(min(1.0, max(0.0, bits / full_bits)))
+
+
+def run_checks(trial, data, settings, rng) -> dict:
+    """Все включённые проверки для одного испытания: {код: оценка}, плюс найденный период."""
+    pipeline, ct = trial.pipeline, trial.ciphertext
+    size = int(pipeline.sizes[-1])
+    result = {}
+    if settings["checks.C1.enabled"]:
+        result["C1"] = check_ic(ct, size, data.model.baseline, data.ctx.size)
+    score, period = check_period(ct, size, settings["checks.C2.max_period"], settings["checks.C2.z_threshold"],
+                                 rng)
+    if settings["checks.C2.enabled"]:
+        result["C2"] = score
+    result["period"] = period
+    if settings["checks.C3.enabled"]:
+        result["C3"] = check_repeats(ct, size, settings["checks.C3.ngram"])
+    if settings["checks.C4.enabled"]:
+        result["C4"] = check_smoothness(pipeline, trial.keys, ct, trial.plaintext, data.model.baseline,
+                                        settings["checks.C4.steps"], rng)
+    if settings["checks.C5.enabled"]:
+        result["C5"] = check_diffusion(pipeline, trial.keys, trial.plaintext, rng)
+    if settings["checks.C6.enabled"]:
+        result["C6"] = check_key_size(pipeline.keyspace_bits(), settings["checks.C6.full_bits"])
+    return result
+
+
+def weighted_checks(scores: dict, settings) -> float:
+    """Σ w_c · s_c по включённым проверкам (веса нормируются)."""
+    total, weights = 0.0, 0.0
+    for code in ("C1", "C2", "C3", "C4", "C5", "C6"):
+        if code in scores:
+            w = settings[f"checks.{code}.weight"]
+            total += w * scores[code]
+            weights += w
+    return total / weights if weights > 0 else 0.0
+
+
+# ============================================================================
+# app/attacks/periodic.py — Атака T6: периодическая (метод Фридмана и Касиски).
+# ============================================================================
+
+@njit(cache=True)
+def shifts_to_map(shifts, size, reflect):
+    mapping = np.empty((shifts.shape[0], size), np.int32)
+    for j in range(shifts.shape[0]):
+        for c in range(size):
+            mapping[j, c] = (shifts[j] - c) % size if reflect else (c - shifts[j]) % size
+    return mapping
+
+
+@njit(cache=True)
+def frequency_shifts(ct, size, period, log_unigram, reflect):
+    """Сдвиг каждого столбца, при котором частоты лучше всего похожи на язык."""
+    shifts = np.zeros(period, np.int32)
+    for j in range(period):
+        counts = np.zeros(size, np.int64)
+        for i in range(j, ct.shape[0], period):
+            if 0 <= ct[i] < size:
+                counts[ct[i]] += 1
+        best = -1e300
+        for k in range(size):
+            fit = 0.0
+            for c in range(size):
+                p = (k - c) % size if reflect else (c - k) % size
+                fit += counts[c] * log_unigram[p]
+            if fit > best:
+                best = fit
+                shifts[j] = k
+    return shifts
+
+
+@njit(cache=True)
+def refine_shifts(ct, shifts, size, reflect, logp, lm_size, order):
+    """Перебор сдвига каждого столбца по n-граммам, пока оценка растёт."""
+    shifts = shifts.copy()
+    best = score_codes(apply_map(ct, shifts_to_map(shifts, size, reflect), shifts.shape[0]),
+                       logp, lm_size, order)
+    for sweep in range(10):
+        improved = False
+        for j in range(shifts.shape[0]):
+            keep = shifts[j]
+            for k in range(size):
+                if k == keep:
+                    continue
+                shifts[j] = k
+                value = score_codes(apply_map(ct, shifts_to_map(shifts, size, reflect), shifts.shape[0]),
+                                    logp, lm_size, order)
+                if value > best:
+                    best = value
+                    keep = k
+                    improved = True
+            shifts[j] = keep
+        if not improved:
+            break
+    return shifts, best
+
+
+def attack_t6(trial, data, settings, level, rng, boost=1.0):
+    ct = trial.ciphertext.astype(np.int32)
+    if len(ct) != len(trial.plaintext):
+        return not_applicable("T6", data.lang, "длина шифртекста не равна длине открытого текста")
+    ct_size = int(trial.pipeline.sizes[-1])
+    _, period = check_period(ct, ct_size, settings["checks.C2.max_period"], settings["checks.C2.z_threshold"],
+                             rng)
+    if period == 0:
+        return not_applicable("T6", data.lang, "проверка C2 не нашла период")
+    model = data.model
+    with Timer() as timer:
+        candidates = [frequency_map(ct, ct_size, period, letter_order(model))]
+        shift_best = None
+        if ct_size == model.size:
+            log_unigram = np.log(model.unigram + 1e-9)
+            for reflect in (False, True):
+                shifts = frequency_shifts(ct, ct_size, period, log_unigram, reflect)
+                shifts, value = refine_shifts(ct, shifts, ct_size, reflect, model.logp, model.size, model.order)
+                mapping = shifts_to_map(shifts, ct_size, reflect)
+                candidates.append(mapping)
+                if shift_best is None or value > shift_best[1]:
+                    shift_best = (mapping, value)
+
+        def value_of(mapping):
+            return score_codes(apply_map(ct, mapping, period), model.logp, model.size, model.order)
+
+        start = max(candidates, key=value_of)
+        general, general_value = solve_substitution(ct, ct_size, period, start, model, settings, level,
+                                                    rng, boost)
+        chosen, model_name = general, "общая замена"
+        if shift_best is not None:
+            price = period * (math.lgamma(ct_size + 1) - math.log(ct_size))
+            if general_value - shift_best[1] <= price:
+                chosen, model_name = shift_best[0], "сдвиги"
+        guess = apply_map(ct, chosen, period)
+    return AttackResult("T6", data.lang, True, accuracy(guess, trial.plaintext), timer.seconds,
+                        extra={"period": period, "model": model_name})
+
+
+# ============================================================================
+# app/config/derived.py — Величины, которые вычисляются из настроек и не хранятся отдельно.
+# ============================================================================
+
+ATTACK_CODES = ("T1", "T2", "T3", "T4", "T5", "T6", "T7")
+
+
+def total_runs(s) -> int:
+    """Прогонов всего = популяция × поколения (раздел 17)."""
+    return s["ga.population"] * s["ga.generations"]
+
+
+def l2_candidates(s) -> int:
+    """Сколько лучших кандидатов поколения идёт на уровень 2 (не меньше одного)."""
+    return max(1, math.ceil(round(s["ga.population"] * s["ladder.l2.top_fraction"], 9)))
+
+
+def l3_attack_types(s) -> int:
+    """Типов атак на уровне 3: все включённые обучающие и резервные плюс усиленные."""
+    count = sum(1 for code in ATTACK_CODES if s[f"attacks.{code}.enabled"])
+    if s["attacks.reserve_boost.enabled"]:
+        count += sum(1 for code in s["attacks.reserve_boost.attacks"]
+                     if s[f"attacks.{code}.enabled"])
+    return count
+
+
+def estimate_attacks(s, languages=None) -> int:
+    """Ориентировочное число атак за весь прогон (как в таблице раздела 17).
+
+    Уровень 1: каждый прогон × атак на прогон.
+    Уровень 2: лучшие в каждом поколении × дополнительных атак.
+    Уровень 3: финалисты × типы атак × длины текста × повторы.
+    Всё — на каждом выбранном языке и для каждого перезапуска.
+    """
+    langs = len(s["run.languages"] if languages is None else languages)
+    level1 = total_runs(s) * s["ladder.l1.attacks_per_run"]
+    level2 = l2_candidates(s) * s["ga.generations"] * s["ladder.l2.extra_attacks"]
+    level3 = (s["ladder.l3.max_finalists"] * l3_attack_types(s)
+              * len(s["ladder.l3.text_lengths"]) * s["ladder.l3.repeats"])
+    return (level1 + level2 + level3) * langs * s["ga.restarts"]
+
+
+# ============================================================================
+# app/attacks/suite.py — Набор атак T1–T7 (SPEC.md, раздел 13): запуск по коду, обучающие и резервные.
+# ============================================================================
+
+ATTACK_FUNCTIONS = {"T1": attack_t1, "T2": attack_t2, "T3": attack_t3, "T4": attack_t4,
+                    "T5": attack_t5, "T6": attack_t6, "T7": attack_t7}
+
+
+def training_attacks(settings) -> list[str]:
+    return [code for code in ATTACK_CODES
+            if settings[f"attacks.{code}.enabled"] and settings[f"attacks.{code}.role"] == "training"]
+
+
+def reserve_attacks(settings) -> list[tuple[str, float]]:
+    """Резервные атаки: (код, во сколько раз усилена). Усиленные — те же атаки с большим бюджетом."""
+    result = [(code, 1.0) for code in ATTACK_CODES
+              if settings[f"attacks.{code}.enabled"] and settings[f"attacks.{code}.role"] == "reserve"]
+    if settings["attacks.reserve_boost.enabled"]:
+        boost = float(settings["attacks.reserve_boost.multiplier"])
+        result += [(code, boost) for code in settings["attacks.reserve_boost.attacks"]
+                   if settings[f"attacks.{code}.enabled"]]
+    return result
+
+
+def run_attack(code: str, genome: Genome, data: LangData, settings, level: int, length: int,
+               rng: np.random.Generator, boost: float = 1.0) -> AttackResult:
+    """Одна атака на новом ключе и новом отрывке текста длины length."""
+    trial = make_trial(genome, data, length, rng)
+    result = ATTACK_FUNCTIONS[code](trial, data, settings, level, rng, boost)
+    if boost != 1.0:
+        result.extra["boost"] = boost
+    return result
+
+
+# ============================================================================
 # app/evolve/benchmarks.py — Эталоны (SPEC.md, раздел 16): известные классические шифры для сравнения.
 # ============================================================================
 
@@ -7000,6 +8166,351 @@ BENCHMARKS: dict[str, tuple[str, Genome]] = {
     "vic": ("VIC-подобный (таблица с пропусками, две перестановки, индикатор)",
             Genome((Stage("A6", (8,)), Stage("A9", (9,)), Stage("A10", (11,)), Stage("A14", (5,))))),
 }
+
+
+# ============================================================================
+# app/attacks/calibration.py — Калибровка оценщика и скорости (SPEC.md, разделы 13 и 18).
+# ============================================================================
+
+WEAK_CIPHERS = ("simple", "vigenere", "columnar")
+CONTROL_ATTACKS = ("T1", "T2", "T3", "T4", "T6", "T7")    # работают с одним шифртекстом
+
+
+def weak_genomes(settings) -> dict[str, tuple[str, Genome]]:
+    """Слабые шифры калибровки: имя → (название, геном)."""
+    period = settings["calibration.vigenere_period"]
+    width = settings["calibration.max_columnar_width"]
+    keyword = settings["keys.keyword_length"][1]
+    return {
+        "simple": ("Простая замена", Genome((Stage("A1", (keyword,)),))),
+        "vigenere": (f"Виженер, период {period}", Genome((Stage("A2", (0, period)),))),
+        "columnar": (f"Перестановка по столбцам, ширина {width}", Genome((Stage("A9", (width,)),))),
+    }
+
+
+def result_dict(result: AttackResult) -> dict:
+    data = asdict(result)
+    data["extra"] = {key: (value.item() if hasattr(value, "item") else value)
+                     for key, value in data["extra"].items()}
+    return data
+
+
+def calibrate(settings, languages=None, rng=None, progress=None) -> dict:
+    """Проверка оценщика. progress(сделано, всего, текст) — для окна программы."""
+    rng = rng or np.random.default_rng()
+    languages = list(settings["run.languages"] if languages is None else languages)
+    length = settings["calibration.text_length"]
+    threshold = settings["calibration.min_accuracy"]
+    tolerance = settings["calibration.control_tolerance"]
+    attacks = training_attacks(settings)
+    control_attacks = [code for code in attacks if code in CONTROL_ATTACKS]
+    ciphers = weak_genomes(settings)
+    total = len(languages) * (len(ciphers) * len(attacks) + len(control_attacks))
+    done = 0
+    started = time.perf_counter()
+    rows, controls = [], []
+
+    def step(text: str) -> None:
+        nonlocal done
+        done += 1
+        if progress:
+            progress(done, total, text)
+
+    for lang in languages:
+        data = lang_data(lang, settings)
+        for name, (title, genome) in ciphers.items():
+            results = []
+            for code in attacks:
+                trial = make_trial(genome, data, length, rng)
+                results.append(ATTACK_FUNCTIONS[code](trial, data, settings, 1, rng))
+                step(f"{lang.upper()}: {title} — {code}")
+            applicable = [r for r in results if r.applicable]
+            best = max(applicable, key=lambda r: r.accuracy) if applicable else None
+            rows.append({"lang": lang, "cipher": name, "title": title,
+                         "best_attack": best.attack if best else "",
+                         "accuracy": best.accuracy if best else 0.0,
+                         "passed": bool(best and best.accuracy >= threshold),
+                         "attacks": [result_dict(r) for r in results]})
+        # Контроль: шум вместо шифртекста.
+        genome = ciphers["simple"][1]
+        results = []
+        for code in control_attacks:
+            trial = make_trial(genome, data, length, rng)
+            noise = rng.integers(0, int(trial.pipeline.sizes[-1]), len(trial.ciphertext)).astype(np.int32)
+            results.append(ATTACK_FUNCTIONS[code](replace(trial, ciphertext=noise), data, settings, 1, rng))
+            step(f"{lang.upper()}: контроль — {code}")
+        applicable = [r for r in results if r.applicable]
+        worst = max(applicable, key=lambda r: abs(r.accuracy - data.model.baseline)) if applicable else None
+        controls.append({"lang": lang, "baseline": data.model.baseline,
+                         "accuracy": worst.accuracy if worst else data.model.baseline,
+                         "attack": worst.attack if worst else "",
+                         "passed": all(abs(r.accuracy - data.model.baseline) <= tolerance for r in applicable),
+                         "attacks": [result_dict(r) for r in results]})
+    passed = all(row["passed"] for row in rows) and all(c["passed"] for c in controls)
+    return {"passed": passed, "languages": languages, "text_length": length,
+            "min_accuracy": threshold, "control_tolerance": tolerance,
+            "attacks": attacks, "rows": rows, "control": controls,
+            "seconds": time.perf_counter() - started}
+
+
+# ------------------------------------------------------------------ скорость
+
+def worker_count(settings) -> int:
+    """Число процессов: из настройки или «ядер − 1» (не меньше одного)."""
+    if settings["perf.processes"] > 0:
+        return int(settings["perf.processes"])
+    return max(1, (os.cpu_count() or 2) - 1)
+
+
+def measure_speed(settings, languages=None, rng=None, repeats: int = 3, progress=None) -> dict:
+    """Скорость атаки T2 уровня 1 на 300 буквах (ADFGVX-подобный эталон) и
+    ожидаемое время прогона с текущими настройками."""
+    rng = rng or np.random.default_rng()
+    languages = list(settings["run.languages"] if languages is None else languages)
+    genome = BENCHMARKS["adfgvx"][1]
+    length = settings["ladder.l1.text_length"]
+    iterations, restarts = sa_params(settings, 1)
+    times = []
+    total = len(languages) * (repeats + 1)
+    done = 0
+    for lang in languages:
+        data = lang_data(lang, settings)
+        for attempt in range(repeats + 1):            # первый раз — прогрев (загрузка кода numba)
+            trial = make_trial(genome, data, length, rng)
+            result = ATTACK_FUNCTIONS["T2"](trial, data, settings, 1, rng)
+            if attempt:
+                times.append(result.seconds)
+            done += 1
+            if progress:
+                progress(done, total, f"{lang.upper()}: замер {attempt}")
+    per_attack = float(np.median(times)) if times else 0.0
+    per_10k = per_attack / max(1, iterations * restarts) * 10000
+    workers = worker_count(settings)
+    attacks = estimate_attacks(settings, languages)
+    return {"seconds_per_attack": per_attack, "ms_per_10k_iterations": per_10k * 1000,
+            "attacks_per_second": workers / per_attack if per_attack > 0 else 0.0,
+            "workers": workers, "estimated_attacks": attacks,
+            "estimated_hours": attacks * per_attack / workers / 3600 if per_attack > 0 else 0.0,
+            "languages": languages}
+
+
+# ============================================================================
+# app/attacks/jobs.py — Задачи для отдельного процесса: проверка оценщика, скорость, атаки на один шифр.
+# ============================================================================
+
+def settings_from(user_dir: str, values: dict) -> Settings:
+    configure_numba_cache()
+    settings = Settings.load(user_dir)
+    settings.update(values)
+    return settings
+
+
+def calibration_job(user_dir: str, values: dict, languages: list, seed: int, progress=None) -> dict:
+    settings = settings_from(user_dir, values)
+    return calibrate(settings, languages, np.random.default_rng(seed), progress)
+
+
+def speed_job(user_dir: str, values: dict, languages: list, seed: int, progress=None) -> dict:
+    settings = settings_from(user_dir, values)
+    return measure_speed(settings, languages, np.random.default_rng(seed), progress=progress)
+
+
+def cipher_attack_job(user_dir: str, values: dict, chain: str, lang: str, level: int, length: int,
+                      seed: int, with_reserve: bool, progress=None) -> dict:
+    """Все включённые обучающие (и, по желанию, резервные) атаки на один шифр и проверки C1–C6."""
+    settings = settings_from(user_dir, values)
+    rng = np.random.default_rng(seed)
+    data = lang_data(lang, settings)
+    genome = Genome.parse("A:" + chain)
+    plan = [(code, 1.0) for code in training_attacks(settings)]
+    if with_reserve:
+        plan += reserve_attacks(settings)
+    results = []
+    for done, (code, boost) in enumerate(plan, 1):
+        results.append(result_dict(run_attack(code, genome, data, settings, level, length, rng, boost)))
+        if progress:
+            progress(done, len(plan) + 1, f"атака {code}" + (f" ×{boost:g}" if boost != 1.0 else ""))
+    trial = make_trial(genome, data, length, rng)
+    checks = run_checks(trial, data, settings, rng)
+    if progress:
+        progress(len(plan) + 1, len(plan) + 1, "проверки")
+    return {"chain": chain, "lang": lang, "level": level, "length": length,
+            "baseline": data.model.baseline, "threshold": settings["attacks.broken_threshold"],
+            "attacks": results, "checks": {k: float(v) for k, v in checks.items()},
+            "checks_total": weighted_checks(checks, settings)}
+
+
+# ============================================================================
+# app/core/display.py — Показ и разбор текстов и ключей для человека.
+# ============================================================================
+
+EXTRA_GLYPHS = "0123456789αβγδεζηθικλμνξοπρστυφχψωΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ"
+ROUTE_NAMES = ("спираль", "змейка по столбцам", "диагонали", "змейка по строкам")
+VARIANT_NAMES = ("Виженер", "Бофор", "вариант Бофора")
+
+
+def stream_symbols(ctx: LangContext, kind: str, size: int) -> str:
+    if kind == DIGITS:
+        return "0123456789"
+    return ctx.alphabet.symbols + EXTRA_GLYPHS[:max(0, size - ctx.size)]
+
+
+def format_stream(codes, ctx: LangContext, kind: str, size: int, group: int = 5) -> str:
+    symbols = stream_symbols(ctx, kind, size)
+    text = "".join(symbols[c] if 0 <= c < len(symbols) else "?" for c in np.asarray(codes))
+    if kind == DIGITS and group:
+        text = " ".join(text[i:i + group] for i in range(0, len(text), group))
+    return text
+
+
+def parse_stream(text: str, ctx: LangContext, kind: str, size: int) -> np.ndarray:
+    """Шифртекст, введённый человеком, → коды (пробелы и переводы строк пропускаются)."""
+    symbols = stream_symbols(ctx, kind, size)
+    index = {ch: i for i, ch in enumerate(symbols)}
+    text = re.sub(r"\s+", "", text)
+    if kind != DIGITS and ctx.lang != "he":
+        text = text.upper()
+    unknown = sorted({ch for ch in text if ch not in index})
+    if unknown:
+        raise ValueError("Непонятные символы: " + " ".join(unknown[:10]))
+    return np.asarray([index[ch] for ch in text], dtype=np.int32)
+
+
+# ------------------------------------------------------------------ ключевой материал
+
+FIELD_TITLES = {"keyword": "ключевое слово", "digits": "цифры", "blanks": "пустые клетки",
+                "route": "маршрут (0–3)", "offset": "сдвиг", "main": "основной ключ",
+                "group": "индикатор"}
+
+
+def format_material(material: dict, ctx: LangContext, kind: str, size: int) -> str:
+    """«ключевое слово: KRYPTOS; …» — так ключ этапа записывается для человека."""
+    parts = []
+    for name, value in material.items():
+        if name == "keyword":
+            text = "".join(ctx.alphabet.symbols[int(c)] for c in value)
+        elif name in ("digits", "blanks"):
+            text = "".join(str(int(c)) for c in value)
+        elif name in ("main", "group"):
+            text = format_stream(value, ctx, kind, size, group=0)
+        else:
+            text = str(value)
+        parts.append(f"{FIELD_TITLES.get(name, name)}: {text}")
+    return "; ".join(parts)
+
+
+def parse_material(text: str, template: dict, ctx: LangContext, kind: str, size: int) -> dict:
+    """Обратный разбор записи «поле: значение; …» по образцу (какие поля нужны)."""
+    titles = {title: name for name, title in FIELD_TITLES.items()}
+    found = {}
+    for part in text.split(";"):
+        if ":" not in part:
+            continue
+        title, _, value = part.partition(":")
+        name = titles.get(title.strip(), title.strip())
+        found[name] = value.strip()
+    material = {}
+    for name in template:
+        if name not in found or not found[name]:
+            raise ValueError(f"не указано поле «{FIELD_TITLES.get(name, name)}»")
+        value = found[name]
+        if name == "keyword":
+            codes = clean(value, ctx.alphabet)
+            codes = codes[codes < ctx.letters]
+            if len(codes) == 0:
+                raise ValueError("в ключевом слове нет букв этого языка")
+            material[name] = codes.astype(np.int32)
+        elif name in ("digits", "blanks"):
+            digits = [int(ch) for ch in value if ch.isdigit()]
+            if not digits:
+                raise ValueError(f"в поле «{FIELD_TITLES[name]}» нет цифр")
+            material[name] = np.asarray(digits, dtype=np.int32)
+        elif name in ("main", "group"):
+            material[name] = parse_stream(value, ctx, kind, size)
+        else:
+            material[name] = int(re.sub(r"\D", "", value) or "0")
+    return material
+
+
+def stage_title(spec: OpSpec, params: tuple, lang: str = "ru") -> str:
+    names = ", ".join(f"{name} {value}" for name, value in zip(spec.param_names, params))
+    if spec.id == "A2":
+        names = f"{VARIANT_NAMES[params[0]]}, период {params[1]}"
+    return f"{spec.id} {spec.names[lang]}" + (f" ({names})" if names else "")
+
+
+# ============================================================================
+# app/gui/background.py — Расчёты в отдельном процессе (SPEC.md, раздел 19): окно не зависает.
+# ============================================================================
+
+POLL_MS = 200
+
+
+def process_entry(job, args: tuple, channel) -> None:
+    """Начало работы процесса-исполнителя: запуск задачи и отправка результата."""
+    def progress(done: int, total: int, text: str) -> None:
+        channel.put(("progress", int(done), int(total), str(text)))
+
+    try:
+        channel.put(("done", job(*args, progress=progress)))
+    except BaseException:                       # любая ошибка задачи — в окно, а не в пустоту
+        channel.put(("error", traceback.format_exc()))
+
+
+class ProcessTask(QObject):
+    """Одна задача в отдельном процессе. Сигналы приходят в потоке окна."""
+
+    progress = pyqtSignal(int, int, str)
+    finished = pyqtSignal(object)
+    failed = pyqtSignal(str)
+
+    def __init__(self, job, args: tuple = (), parent: QObject | None = None):
+        super().__init__(parent)
+        context = multiprocessing.get_context("spawn")
+        self.channel = context.Queue()
+        self.process = context.Process(target=process_entry, args=(job, tuple(args), self.channel),
+                                       daemon=True)
+        self.timer = QTimer(self)
+        self.timer.setInterval(POLL_MS)
+        self.timer.timeout.connect(self.poll)
+        self.active = False
+
+    def start(self) -> None:
+        self.active = True
+        self.process.start()
+        self.timer.start()
+
+    def poll(self) -> None:
+        alive = self.process.is_alive()
+        while self.active:
+            try:
+                message = self.channel.get(timeout=0.5) if not alive else self.channel.get_nowait()
+            except queue.Empty:
+                break
+            if message[0] == "progress":
+                self.progress.emit(*message[1:])
+            elif message[0] == "done":
+                self._stop()
+                self.finished.emit(message[1])
+            else:
+                self._stop()
+                self.failed.emit(message[1])
+        if self.active and not alive:
+            self._stop()
+            self.failed.emit(f"Процесс расчёта неожиданно завершился (код {self.process.exitcode}).")
+
+    def _stop(self) -> None:
+        self.active = False
+        self.timer.stop()
+        self.process.join(timeout=2)
+
+    def cancel(self) -> None:
+        """Остановить расчёт (результат не нужен)."""
+        if self.process.is_alive():
+            self.process.terminate()
+            self.process.join(timeout=2)
+        self.active = False
+        self.timer.stop()
 
 
 # ============================================================================
@@ -7374,224 +8885,356 @@ class InfoTab(QWidget):
 
 
 # ============================================================================
+# app/gui/attack_views.py — Панели проверки атаками: калибровка оценщика и скорости (вкладка «Старт»)
+# ============================================================================
+
+log = logging.getLogger("cipherforge")
+
+GOOD = QColor(200, 235, 200)
+BAD = QColor(245, 205, 200)
+ATTACK_TITLES = {"T1": "простая замена", "T2": "универсальный отжиг", "T3": "послойная",
+                 "T4": "известный кусок текста", "T5": "несколько сообщений", "T6": "периодическая",
+                 "T7": "полный перебор"}
+
+
+def number(value: float, digits: int = 2) -> str:
+    return f"{value:.{digits}f}".replace(".", ",")
+
+
+def duration(hours: float) -> str:
+    if hours < 1:
+        return f"около {max(1, round(hours * 60))} мин"
+    if hours < 48:
+        return f"около {number(hours, 1)} ч"
+    return f"около {number(hours / 24, 1)} сут"
+
+
+def cell(text: str, color: QColor | None = None, tip: str = "") -> QTableWidgetItem:
+    item = QTableWidgetItem(text)
+    item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
+    item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+    if color is not None:
+        item.setBackground(color)
+    if tip:
+        item.setToolTip(tip)
+    return item
+
+
+def attack_cell(result: dict, good) -> QTableWidgetItem:
+    """Точность атаки; «—» — неприменима (с причиной в подсказке)."""
+    if not result["applicable"]:
+        return cell("—", None, f"Неприменима: {result['note']}")
+    tip = f"{result['attack']} ({ATTACK_TITLES.get(result['attack'], '')}): точность " \
+          f"{number(result['accuracy'])}, {number(result['seconds'])} с"
+    return cell(number(result["accuracy"]), GOOD if good(result["accuracy"]) else BAD, tip)
+
+
+def fresh_seed() -> int:
+    return secrets.randbelow(2**31 - 1)
+
+
+class TaskPanel(QWidget):
+    """Общее: запуск задачи в процессе, полоса хода, остановка, строка состояния."""
+
+    def __init__(self, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.task: ProcessTask | None = None
+        self.started = 0.0
+        self.progress = QProgressBar()
+        self.progress.setVisible(False)
+        self.stop_button = QPushButton("Остановить")
+        self.stop_button.setVisible(False)
+        self.stop_button.clicked.connect(self.stop)
+        self.status = note_label("")
+
+    def run(self, job, args: tuple, on_done, title: str) -> None:
+        if self.task is not None:
+            return
+        self.task = ProcessTask(job, args, self)
+        self.task.progress.connect(self.on_progress)
+        self.task.finished.connect(lambda result: self.finish(on_done, result))
+        self.task.failed.connect(self.on_failed)
+        self.started = time.monotonic()
+        self.progress.setRange(0, 0)
+        self.progress.setVisible(True)
+        self.stop_button.setVisible(True)
+        self.status.setText(f"{title}: запуск отдельного процесса…")
+        self.set_busy(True)
+        self.task.start()
+
+    def on_progress(self, done: int, total: int, text: str) -> None:
+        self.progress.setRange(0, max(total, 1))
+        self.progress.setValue(done)
+        self.status.setText(f"{text} ({done} из {total}, {time.monotonic() - self.started:.0f} с)")
+
+    def finish(self, on_done, result) -> None:
+        self.task = None
+        self.idle()
+        on_done(result)
+
+    def on_failed(self, text: str) -> None:
+        self.task = None
+        self.idle()
+        log.error("Ошибка расчёта:\n%s", text)
+        self.status.setText("Ошибка расчёта: " + text.strip().splitlines()[-1]
+                            + " (подробности в logs/app.log)")
+
+    def stop(self) -> None:
+        if self.task is not None:
+            self.task.cancel()
+            self.task = None
+        self.idle()
+        self.status.setText("Остановлено.")
+
+    def idle(self) -> None:
+        self.progress.setVisible(False)
+        self.stop_button.setVisible(False)
+        self.set_busy(False)
+
+    def set_busy(self, busy: bool) -> None:
+        """Включить или выключить кнопки запуска (у каждой панели свои)."""
+
+    def shutdown(self) -> None:
+        if self.task is not None:
+            self.task.cancel()
+            self.task = None
+
+
+# ------------------------------------------------------------------ вкладка «Старт»
+
+class CalibrationPanel(TaskPanel):
+    """«Проверить оценщик» и «Калибровать скорость» (SPEC.md, разделы 13, 18, 19)."""
+
+    def __init__(self, settings, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.settings = settings
+        self.report: dict | None = None
+        box = QGroupBox("Проверка оценщика и скорости")
+        layout = QVBoxLayout(box)
+        row = QHBoxLayout()
+        self.check_button = QPushButton("Проверить оценщик")
+        self.check_button.setToolTip(
+            "Атаки должны взломать заведомо слабые шифры (простая замена, Виженер, перестановка "
+            "по столбцам) на тексте 300 букв во всех выбранных языках с точностью не ниже 0,9. "
+            "Контроль: на случайном шуме точность должна быть около случайного угадывания. "
+            "Занимает около минуты.")
+        self.check_button.clicked.connect(self.start_calibration)
+        self.speed_button = QPushButton("Калибровать скорость")
+        self.speed_button.setToolTip("Замерить скорость атак на этом компьютере и оценить время прогона "
+                                     "с текущими настройками.")
+        self.speed_button.clicked.connect(self.start_speed)
+        for widget in (self.check_button, self.speed_button, self.progress, self.stop_button):
+            row.addWidget(widget)
+        row.addStretch(1)
+        layout.addLayout(row)
+        layout.addWidget(self.status)
+        self.table = QTableWidget(0, 0)
+        self.table.verticalHeader().setVisible(False)
+        self.table.setVisible(False)
+        self.table.setMinimumHeight(120)
+        layout.addWidget(self.table)
+        self.speed = note_label("")
+        layout.addWidget(self.speed)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.addWidget(box)
+
+    def set_busy(self, busy: bool) -> None:
+        self.check_button.setEnabled(not busy)
+        self.speed_button.setEnabled(not busy)
+
+    def job_args(self) -> tuple:
+        return (str(self.settings.user_dir), self.settings.as_flat(), list(self.settings["run.languages"]),
+                fresh_seed())
+
+    def start_calibration(self) -> None:
+        self.run(calibration_job, self.job_args(), self.show_calibration, "Проверка оценщика")
+
+    def start_speed(self) -> None:
+        self.run(speed_job, self.job_args(), self.show_speed, "Калибровка скорости")
+
+    def show_calibration(self, report: dict) -> None:
+        self.report = report
+        try:
+            RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+            (RESULTS_DIR / "calibration_last.json").write_text(
+                json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        except OSError as exc:
+            log.warning("Не удалось сохранить отчёт калибровки: %s", exc)
+        attacks = report["attacks"]
+        headers = ["Язык", "Шифр"] + attacks + ["Лучшая", "Итог"]
+        rows = report["rows"] + report["control"]
+        self.table.clear()
+        self.table.setColumnCount(len(headers))
+        self.table.setHorizontalHeaderLabels(headers)
+        self.table.setRowCount(len(rows))
+        threshold, tolerance = report["min_accuracy"], report["control_tolerance"]
+        for r, row in enumerate(report["rows"]):
+            self.fill_row(r, row["lang"], row["title"], row["attacks"], attacks,
+                          lambda a: a >= threshold,
+                          f"{row['best_attack']} {number(row['accuracy'])}" if row["best_attack"] else "—",
+                          row["passed"])
+        for i, control in enumerate(report["control"]):
+            baseline = control["baseline"]
+            self.fill_row(len(report["rows"]) + i, control["lang"], "Контроль: случайный шум",
+                          control["attacks"], attacks, lambda a, b=baseline: abs(a - b) <= tolerance,
+                          f"база {number(baseline, 3)}", control["passed"])
+        header = self.table.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        self.table.resizeRowsToContents()
+        height = (header.sizeHint().height() + 2 * self.table.frameWidth() + 2
+                  + sum(self.table.rowHeight(r) for r in range(self.table.rowCount())))
+        self.table.setFixedHeight(min(height, 480))          # все строки видны без прокрутки
+        self.table.setVisible(True)
+        verdict = ("Калибровка пройдена" if report["passed"]
+                   else "Калибровка НЕ пройдена — с такими настройками прогон не запустится")
+        self.status.setText(
+            f"{verdict} за {report['seconds']:.0f} с. Текст {report['text_length']} букв, нужно не меньше "
+            f"{number(threshold)}; в контроле точность должна быть около базовой линии (±{number(tolerance)}). "
+            "«—» — атака неприменима. Отчёт: results/calibration_last.json")
+
+    def fill_row(self, r: int, lang: str, title: str, results: list, attacks: list, good, best: str,
+                 passed: bool) -> None:
+        self.table.setItem(r, 0, cell(LANGUAGE_NAMES.get(lang, lang).capitalize()))
+        name = cell(title)
+        name.setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        self.table.setItem(r, 1, name)
+        by_code = {result["attack"]: result for result in results}
+        for c, code in enumerate(attacks):
+            self.table.setItem(r, 2 + c, attack_cell(by_code[code], good) if code in by_code
+                               else cell("", None, "не запускалась"))
+        self.table.setItem(r, 2 + len(attacks), cell(best))
+        self.table.setItem(r, 3 + len(attacks), cell("да" if passed else "нет", GOOD if passed else BAD))
+
+    def show_speed(self, result: dict) -> None:
+        hours = result["estimated_hours"]
+        text = (f"Скорость: отжиг — {result['ms_per_10k_iterations']:.0f} мс на 10 000 шагов (текст 300 букв); "
+                f"атака уровня 1 — {result['seconds_per_attack'] * 1000:.0f} мс. Процессов: {result['workers']}, "
+                f"это около {result['attacks_per_second']:.0f} атак в секунду. Ожидаемое время прогона "
+                f"с текущими настройками: {duration(hours)} "
+                f"({format(result['estimated_attacks'], ',').replace(',', ' ')} атак).")
+        if hours > self.settings["run.warn_hours"]:
+            text += f" Внимание: дольше {number(self.settings['run.warn_hours'], 0)} ч — " \
+                    "можно выбрать профиль «Быстро» или уменьшить популяцию и поколения."
+        self.speed.setText(text)
+        self.status.setText("Скорость измерена.")
+
+
+# ------------------------------------------------------------------ вкладка «Испытать шифр»
+
+class AttackPanel(TaskPanel):
+    """Проверить свой шифр всеми атаками: точность каждой, проверки C1–C6."""
+
+    def __init__(self, settings, chain_provider, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.settings = settings
+        self.chain_provider = chain_provider          # () → (цепочка, язык) или None
+        layout = QVBoxLayout(self)
+        row = QHBoxLayout()
+        self.level = QComboBox()
+        for level, title in ((1, "уровень 1 (быстро)"), (2, "уровень 2"), (3, "уровень 3 (сильнее, дольше)")):
+            self.level.addItem(title, level)
+        self.level.setToolTip("Бюджет отжига, как на уровнях лестницы оценки (вкладка «Атаки и проверки»).")
+        self.length = QSpinBox()
+        self.length.setRange(50, 5000)
+        self.length.setSingleStep(50)
+        self.length.setValue(settings["ladder.l1.text_length"])
+        self.length.setSuffix(" букв")
+        self.length.setToolTip("Длина открытого текста для атак (отрывки из отложенной части корпуса).")
+        self.reserve = QCheckBox("и резервные")
+        self.reserve.setToolTip("Добавить резервные атаки (T3 и усиленные T2, T4) — дольше.")
+        self.run_button = QPushButton("Проверить атаками")
+        self.run_button.setToolTip("Для каждой атаки — новый случайный ключ и новый отрывок текста. "
+                                   "Атакующий знает устройство шифра, но не ключ.")
+        self.run_button.clicked.connect(self.start)
+        for widget in (self.level, self.length, self.reserve, self.run_button):
+            row.addWidget(widget)
+        row.addStretch(1)
+        layout.addLayout(row)
+        progress_row = QHBoxLayout()
+        progress_row.addWidget(self.progress, 1)
+        progress_row.addWidget(self.stop_button)
+        layout.addLayout(progress_row)
+        layout.addWidget(self.status)
+        self.table = QTableWidget(0, 5)
+        self.table.setHorizontalHeaderLabels(["Атака", "Точность", "Взломан?", "Время", "Примечание"])
+        self.table.verticalHeader().setVisible(False)
+        header = self.table.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(4, QHeaderView.ResizeMode.Stretch)
+        layout.addWidget(self.table, 1)
+        self.checks = note_label("")
+        layout.addWidget(self.checks)
+
+    def set_busy(self, busy: bool) -> None:
+        self.run_button.setEnabled(not busy)
+
+    def start(self) -> None:
+        current = self.chain_provider()
+        if current is None:
+            self.status.setText("Сначала выберите годную цепочку.")
+            return
+        chain, lang = current
+        args = (str(self.settings.user_dir), self.settings.as_flat(), chain, lang, self.level.currentData(),
+                self.length.value(), fresh_seed(), self.reserve.isChecked())
+        self.table.setRowCount(0)
+        self.checks.setText("")
+        self.run(cipher_attack_job, args, self.show_report, "Атаки")
+
+    def show_report(self, report: dict) -> None:
+        threshold = report["threshold"]
+        results = report["attacks"]
+        self.table.setRowCount(len(results))
+        for r, result in enumerate(results):
+            boost = result["extra"].get("boost")
+            name = f"{result['attack']} {ATTACK_TITLES.get(result['attack'], '')}" + (f" ×{boost:g}" if boost else "")
+            item = cell(name)
+            item.setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+            self.table.setItem(r, 0, item)
+            if result["applicable"]:
+                broken = result["accuracy"] >= threshold
+                self.table.setItem(r, 1, cell(number(result["accuracy"])))
+                self.table.setItem(r, 2, cell("да" if broken else "нет", BAD if broken else GOOD))
+                self.table.setItem(r, 3, cell(f"{number(result['seconds'])} с"))
+                self.table.setItem(r, 4, cell(""))
+            else:
+                self.table.setItem(r, 1, cell("—"))
+                self.table.setItem(r, 2, cell("неприменима"))
+                self.table.setItem(r, 3, cell(""))
+                note = cell(result["note"], None, result["note"])
+                note.setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+                self.table.setItem(r, 4, note)
+        applicable = [r for r in results if r["applicable"]]
+        broken = [r for r in applicable if r["accuracy"] >= threshold]
+        lang = LANGUAGE_NAMES.get(report["lang"], report["lang"])
+        if broken:
+            best = max(broken, key=lambda r: r["accuracy"])
+            verdict = (f"Шифр взломан на {report['length']} буквах ({lang}): {best['attack']} восстановила "
+                       f"{number(best['accuracy'] * 100, 0)}% текста.")
+        elif applicable:
+            best = max(applicable, key=lambda r: r["accuracy"])
+            verdict = (f"На {report['length']} буквах ({lang}) ни одна применимая атака не дошла до порога "
+                       f"{number(threshold)}; лучшая — {best['attack']}, точность {number(best['accuracy'])} "
+                       f"(случайное угадывание — около {number(report['baseline'])}). Это проверка только "
+                       "этими атаками и с этим бюджетом.")
+        else:
+            verdict = "Ни одна атака не применима к этому шифру."
+        self.status.setText(verdict)
+        checks = report["checks"]
+        parts = [f"{code} {number(checks[code])}" for code in ("C1", "C2", "C3", "C4", "C5", "C6") if code in checks]
+        period = int(checks.get("period", 0))
+        self.checks.setText("Проверки (1 — неотличимо от случайного): " + ", ".join(parts)
+                            + f"; итог {number(report['checks_total'])}"
+                            + (f"; найден период {period}" if period else ""))
+
+
+# ============================================================================
 # app/gui/tab_attacks.py — Вкладка «Атаки и проверки» (SPEC.md, раздел 19, п. 3). Пока — пояснение и настройки.
 # ============================================================================
 
 class AttacksTab(InfoTab):
     key = "attacks"
-
-
-# ============================================================================
-# app/lang/corpus.py — Корпуса текстов (SPEC.md, раздел 7): загрузка, очистка, разбиение 90/10.
-# ============================================================================
-
-CHUNK = 20_000
-BUILTIN_NAME = "встроенный стартовый корпус"
-
-
-@dataclass
-class Corpus:
-    lang: str
-    alphabet: Alphabet
-    stats: np.ndarray            # для статистики (90 %)
-    heldout: np.ndarray          # отложенная часть (10 %) — только для тестовых текстов
-    sources: list[str] = field(default_factory=list)
-    builtin: bool = False
-    digest: str = ""             # хеш очищенного текста, алфавита и разбиения
-
-    @property
-    def letters(self) -> int:
-        return len(self.stats) + len(self.heldout)
-
-
-def corpus_dir(lang: str) -> Path:
-    return CORPUS_DIR / lang
-
-
-def user_files(lang: str) -> list[Path]:
-    folder = corpus_dir(lang)
-    return sorted(folder.glob("*.txt")) if folder.is_dir() else []
-
-
-def read_texts(lang: str) -> tuple[list[tuple[str, str]], bool]:
-    """Тексты корпуса: файлы пользователя или встроенный стартовый корпус."""
-    files = user_files(lang)
-    if files:
-        return [(f.name, f.read_text(encoding="utf-8", errors="replace")) for f in files], False
-    data = lzma.decompress(resource_bytes(f"data/corpus/{lang}.txt.xz"))
-    return [(BUILTIN_NAME, data.decode("utf-8"))], True
-
-
-def split_heldout(codes: np.ndarray, fraction: float) -> tuple[np.ndarray, np.ndarray]:
-    """Делит по кускам: кусок i отложен, если floor((i+1)·доля) > floor(i·доля)."""
-    chunks = [codes[i:i + CHUNK] for i in range(0, len(codes), CHUNK)]
-    stats, heldout = [], []
-    for i, chunk in enumerate(chunks):
-        (heldout if int((i + 1) * fraction) > int(i * fraction) else stats).append(chunk)
-    empty = np.zeros(0, dtype=np.int16)
-    return (np.concatenate(stats) if stats else empty, np.concatenate(heldout) if heldout else empty)
-
-
-def load_corpus(lang: str, alphabet: Alphabet, heldout_fraction: float = 0.1) -> Corpus:
-    texts, builtin = read_texts(lang)
-    parts = [clean(text, alphabet) for _, text in texts]
-    codes = np.concatenate(parts) if parts else np.zeros(0, dtype=np.int16)
-    stats, heldout = split_heldout(codes, heldout_fraction)
-    digest = hashlib.sha256(codes.tobytes() + alphabet.symbols.encode("utf-8")
-                            + f"|{heldout_fraction}|{CHUNK}".encode()).hexdigest()[:16]
-    return Corpus(lang, alphabet, stats, heldout, [name for name, _ in texts], builtin, digest)
-
-
-def sample_heldout(corpus: Corpus, length: int, rng: np.random.Generator) -> np.ndarray:
-    """Случайный отрывок заданной длины из отложенной части (тестовый открытый текст)."""
-    if len(corpus.heldout) < length:
-        raise ValueError(f"Отложенная часть корпуса ({corpus.lang}) короче {length} символов")
-    start = int(rng.integers(0, len(corpus.heldout) - length + 1))
-    return corpus.heldout[start:start + length].copy()
-
-
-# ============================================================================
-# app/lang/ngrams.py — Языковые модели (SPEC.md, раздел 7): логарифмы вероятностей n-грамм.
-# ============================================================================
-
-CACHE_VERSION = 1
-
-
-@dataclass
-class LanguageModel:
-    lang: str
-    size: int                          # M — число символов алфавита
-    order: int                         # длина n-грамм для атак
-    tables: dict                       # n → плоский массив logp длины Mⁿ (float32)
-    unigram: np.ndarray                # вероятности символов
-    baseline: float                    # b = Σ p(x)²
-    digest: str
-
-    @property
-    def logp(self) -> np.ndarray:
-        """Таблица для атак (n = order)."""
-        return self.tables[self.order]
-
-
-def ngram_counts(codes: np.ndarray, size: int, n: int) -> np.ndarray:
-    """Частоты всех n-грамм: индекс n-граммы = Σ x[i+j]·M^(n−1−j)."""
-    if len(codes) < n:
-        return np.zeros(size ** n, dtype=np.int64)
-    windows = len(codes) - n + 1
-    index = np.zeros(windows, dtype=np.int64)
-    for j in range(n):
-        index = index * size + codes[j:j + windows].astype(np.int64)
-    return np.bincount(index, minlength=size ** n)
-
-
-def build_tables(codes: np.ndarray, size: int, max_n: int, k: float) -> tuple[dict, np.ndarray]:
-    tables = {}
-    unigram = None
-    for n in range(1, max_n + 1):
-        counts = ngram_counts(codes, size, n)
-        total = counts.sum()
-        probs = (counts + k) / (total + k * size ** n)
-        tables[n] = np.log(probs).astype(np.float32)
-        if n == 1:
-            unigram = counts / max(total, 1)
-    return tables, unigram
-
-
-def model_digest(corpus: Corpus, order: int, k: float) -> str:
-    text = f"{CACHE_VERSION}|{corpus.digest}|{corpus.alphabet.size}|{order}|{k}"
-    return hashlib.sha256(text.encode()).hexdigest()[:16]
-
-
-def load_model(corpus: Corpus, order: int = 4, k: float = 0.5, use_cache: bool = True) -> LanguageModel:
-    """Модель из кеша cache/ или заново по корпусу."""
-    size = corpus.alphabet.size
-    max_n = max(order, 4)
-    digest = model_digest(corpus, order, k)
-    cache_file = CACHE_DIR / f"lm_{corpus.lang}_{digest}.npz"
-    if use_cache and cache_file.exists():
-        try:
-            data = np.load(cache_file)
-            tables = {n: data[f"logp{n}"] for n in range(1, max_n + 1)}
-            return LanguageModel(corpus.lang, size, order, tables, data["unigram"],
-                                 float(data["baseline"]), digest)
-        except (OSError, KeyError, ValueError):
-            pass                                   # испорченный кеш — пересчитаем
-    tables, unigram = build_tables(corpus.stats, size, max_n, k)
-    baseline = float(np.sum(unigram ** 2))
-    if use_cache:
-        CACHE_DIR.mkdir(parents=True, exist_ok=True)
-        tmp = cache_file.with_name(cache_file.name + ".tmp.npz")
-        np.savez(tmp, unigram=unigram, baseline=baseline,
-                 **{f"logp{n}": table for n, table in tables.items()})
-        tmp.replace(cache_file)
-    return LanguageModel(corpus.lang, size, order, tables, unigram, baseline, digest)
-
-
-@njit(cache=True)
-def score_codes(codes, logp, size, n):
-    """Сумма логарифмов вероятностей всех n-грамм текста (чем больше, тем «языковее»)."""
-    total = 0.0
-    index = 0
-    modulus = size ** (n - 1)
-    valid = 0                       # сколько подряд символов из алфавита уже набрано
-    for i in range(codes.shape[0]):
-        c = codes[i]
-        if c < 0 or c >= size:      # символ не из алфавита языка — окно начинается заново
-            valid = 0
-            index = 0
-            total -= 20.0
-            continue
-        index = (index % modulus) * size + c
-        valid += 1
-        if valid >= n:
-            total += logp[index]
-    return total
-
-
-def score(model: LanguageModel, codes: np.ndarray) -> float:
-    return float(score_codes(codes, model.logp, model.size, model.order))
-
-
-def accuracy(guess: np.ndarray, truth: np.ndarray) -> float:
-    """Доля верно восстановленных символов (тексты разной длины сравниваются по truth)."""
-    if len(truth) == 0:
-        return 0.0
-    n = min(len(guess), len(truth))
-    return float(np.count_nonzero(guess[:n] == truth[:n])) / len(truth)
-
-
-def normalized_accuracy(r: float, baseline: float) -> float:
-    """n = clip((r − b) / (1 − b), 0, 1)."""
-    return float(min(1.0, max(0.0, (r - baseline) / (1.0 - baseline))))
-
-
-# ============================================================================
-# app/lang/registry.py — Корпуса и языковые модели для всей программы (в каждом процессе — свой запас).
-# ============================================================================
-
-_prepared: dict[tuple, tuple[Corpus, LanguageModel]] = {}
-
-
-def language_key(lang: str, settings) -> tuple:
-    files = tuple((f.name, f.stat().st_size, f.stat().st_mtime_ns) for f in user_files(lang))
-    return (lang, settings["text.ru_keep_yo"], settings["text.ru_hard_to_soft"],
-            settings["text.space_as_symbol"], settings["text.digits"],
-            settings["corpus.heldout_fraction"], settings["lm.attack_ngram"],
-            settings["lm.smoothing_k"], files)
-
-
-def prepare(lang: str, settings) -> tuple[Corpus, LanguageModel]:
-    key = language_key(lang, settings)
-    if key not in _prepared:
-        alphabet = alphabet_from_settings(lang, settings)
-        corpus = load_corpus(lang, alphabet, settings["corpus.heldout_fraction"])
-        model = load_model(corpus, settings["lm.attack_ngram"], settings["lm.smoothing_k"])
-        _prepared[key] = (corpus, model)
-    return _prepared[key]
-
-
-def clear() -> None:
-    _prepared.clear()
 
 
 # ============================================================================
@@ -7932,6 +9575,8 @@ class StartTab(InfoTab):
         layout.addWidget(note_label("Подсказка: наведите мышь на любую настройку — появится пояснение. "
                                     "Основные настройки видны всегда, расширенные — по флажку ниже."))
         self.layout_.addWidget(box)
+        self.calibration = CalibrationPanel(self.settings)
+        self.layout_.addWidget(self.calibration)
         self.fill_profiles()
         self.update_estimate()
         self.hub.changed.connect(lambda _key: self.update_estimate())
@@ -7986,6 +9631,9 @@ class StartTab(InfoTab):
     def after_reset(self) -> None:
         self.fill_profiles()
         self.update_estimate()
+
+    def shutdown(self) -> None:
+        self.calibration.shutdown()
 
 
 # ============================================================================
@@ -8073,7 +9721,13 @@ class TryTab(InfoTab):
         text_layout.addWidget(self.plain, 0, 0)
         text_layout.addLayout(buttons, 1, 0)
         text_layout.addWidget(self.cipher_text, 2, 0)
-        text_layout.addWidget(self.steps, 0, 1, 3, 1)
+        self.side = QTabWidget()
+        self.side.addTab(self.steps, "По этапам")
+        self.attacks = AttackPanel(self.settings, self.current_chain)
+        self.side.addTab(self.attacks, "Проверить атаками")
+        text_layout.addWidget(self.side, 0, 1, 3, 1)
+        text_layout.setColumnStretch(0, 1)
+        text_layout.setColumnStretch(1, 1)
         self.layout_.addWidget(text_box, 1)
 
         self.cipher.currentIndexChanged.connect(self.preset_chosen)
@@ -8094,6 +9748,15 @@ class TryTab(InfoTab):
         self.cipher.blockSignals(False)
         self.chain.setText(genome.canonical().split(":", 1)[1])
         self.rebuild()
+
+    def current_chain(self) -> tuple[str, str] | None:
+        """(цепочка, язык) для проверки атаками или None, если цепочка не годится."""
+        if self.pipeline is None:
+            return None
+        return self.pipeline.genome.canonical().split(":", 1)[1], self.language.currentData()
+
+    def shutdown(self) -> None:
+        self.attacks.shutdown()
 
     def append_stage(self) -> None:
         op = self.add_op.currentData()
@@ -8339,6 +10002,5 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    import multiprocessing
     multiprocessing.freeze_support()      # нужно для .exe (PyInstaller) с процессами-исполнителями
     sys.exit(main())

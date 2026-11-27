@@ -2,7 +2,8 @@
 
 Выбор шифра (эталон, своя цепочка или найденный шифр), ключ (ввести или
 «Новый ключ» — через модуль secrets), текст; «Зашифровать» и «Расшифровать»
-с промежуточными результатами по этапам.
+с промежуточными результатами по этапам. «Проверить атаками» — все включённые
+атаки на этот шифр (в отдельном процессе) и проверки C1–C6.
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ import secrets
 import numpy as np
 from PyQt6.QtWidgets import (QComboBox, QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel,
                              QLineEdit, QMessageBox, QPlainTextEdit, QPushButton, QTableWidget,
-                             QTableWidgetItem, QVBoxLayout)
+                             QTableWidgetItem, QTabWidget, QVBoxLayout)
 
 from app.core.alphabets import LANGUAGE_NAMES
 from app.core.display import format_material, format_stream, parse_material, parse_stream, stage_title
@@ -20,6 +21,7 @@ from app.core.genome import OPS, Genome, GenomeError, Stage, build_pipeline, mak
 from app.core.normalize import clean, decode
 from app.core.ops_classic import classic
 from app.evolve.benchmarks import BENCHMARKS
+from app.gui.attack_views import AttackPanel
 from app.gui.tab_base import InfoTab, note_label
 from app.lang import registry
 
@@ -104,7 +106,13 @@ class TryTab(InfoTab):
         text_layout.addWidget(self.plain, 0, 0)
         text_layout.addLayout(buttons, 1, 0)
         text_layout.addWidget(self.cipher_text, 2, 0)
-        text_layout.addWidget(self.steps, 0, 1, 3, 1)
+        self.side = QTabWidget()
+        self.side.addTab(self.steps, "По этапам")
+        self.attacks = AttackPanel(self.settings, self.current_chain)
+        self.side.addTab(self.attacks, "Проверить атаками")
+        text_layout.addWidget(self.side, 0, 1, 3, 1)
+        text_layout.setColumnStretch(0, 1)
+        text_layout.setColumnStretch(1, 1)
         self.layout_.addWidget(text_box, 1)
 
         self.cipher.currentIndexChanged.connect(self.preset_chosen)
@@ -125,6 +133,15 @@ class TryTab(InfoTab):
         self.cipher.blockSignals(False)
         self.chain.setText(genome.canonical().split(":", 1)[1])
         self.rebuild()
+
+    def current_chain(self) -> tuple[str, str] | None:
+        """(цепочка, язык) для проверки атаками или None, если цепочка не годится."""
+        if self.pipeline is None:
+            return None
+        return self.pipeline.genome.canonical().split(":", 1)[1], self.language.currentData()
+
+    def shutdown(self) -> None:
+        self.attacks.shutdown()
 
     def append_stage(self) -> None:
         op = self.add_op.currentData()

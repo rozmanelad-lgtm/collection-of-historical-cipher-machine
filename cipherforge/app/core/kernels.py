@@ -647,6 +647,45 @@ def stage_neighbor(op, p, key, m_in):
 
 
 @njit(cache=True)
+def stage_move(op, p, key, m_in):
+    """Ход отжига: обычно мелкое изменение (stage_neighbor), а у перестановок
+    иногда крупный ход — перенос столбца на другое место или сдвиг всех номеров
+    по кругу. Без них отжиг застревает на ключе, который даёт текст, сдвинутый
+    на одну букву."""
+    n = key.shape[0]
+    if (op == OP_COLUMNAR or op == OP_DISRUPTED) and n > 2:
+        r = np.random.random()
+        if r < 0.2:                                   # перенести один номер на другое место
+            a = np.random.randint(n)
+            b = np.random.randint(n)
+            v = key[a]
+            if a < b:
+                for t in range(a, b):
+                    key[t] = key[t + 1]
+            else:
+                for t in range(a, b, -1):
+                    key[t] = key[t - 1]
+            key[b] = v
+            return
+        if r < 0.3:                                   # прибавить ко всем номерам одно число по кругу
+            c = 1 + np.random.randint(n - 1)
+            for t in range(n):
+                key[t] = (key[t] + c) % n
+            return
+        if r < 0.35:                                  # сдвинуть весь ключ по кругу
+            c = 1 + np.random.randint(n - 1)
+            rolled = np.roll(key, c)
+            key[:] = rolled
+            return
+    elif op == OP_MYSZ and n > 2 and np.random.random() < 0.1:
+        c = 1 + np.random.randint(n - 1)
+        for t in range(n):
+            key[t] = (key[t] + c) % n
+        return
+    stage_neighbor(op, p, key, m_in)
+
+
+@njit(cache=True)
 def _move_cell(key, first, n, capacity, blanks_count):
     """Символ переезжает в случайную клетку (меняясь местами, если она занята)."""
     s = first + np.random.randint(n - first)

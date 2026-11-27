@@ -95,8 +95,8 @@ def load_model(corpus: Corpus, order: int = 4, k: float = 0.5, use_cache: bool =
 def score_codes(codes, logp, size, n):
     """Сумма логарифмов вероятностей всех n-грамм текста (чем больше, тем «языковее»)."""
     total = 0.0
-    index = 0
-    modulus = size ** (n - 1)
+    index = 0                       # последние min(valid, n) символов как число в системе счисления size
+    top = size ** (n - 1)
     valid = 0                       # сколько подряд символов из алфавита уже набрано
     for i in range(codes.shape[0]):
         c = codes[i]
@@ -105,7 +105,9 @@ def score_codes(codes, logp, size, n):
             index = 0
             total -= 20.0
             continue
-        index = (index % modulus) * size + c
+        if valid >= n:              # убрать самый старый символ окна (без деления — так быстрее)
+            index -= codes[i - n] * top
+        index = index * size + c
         valid += 1
         if valid >= n:
             total += logp[index]
