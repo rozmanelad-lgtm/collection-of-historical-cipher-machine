@@ -26,7 +26,7 @@ def qapp():
 
 @pytest.fixture
 def window(qapp, tmp_path):
-    win = MainWindow(Settings.load(user_file=tmp_path / "settings.json"))
+    win = MainWindow(Settings.load(user_dir=tmp_path))
     win.show()
     qapp.processEvents()
     yield win

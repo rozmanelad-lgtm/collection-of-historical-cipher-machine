@@ -2,33 +2,22 @@
 
 import json
 import math
-import shutil
 
 import pytest
 
-from app import paths
+from app import paths, resources
 from app.config import derived
-from app.config.loader import (BUILTIN_PROFILES, Schema, Settings, SettingsError, flatten,
-                               read_json, unflatten)
+from app.config.loader import BUILTIN_PROFILES, Schema, Settings, SettingsError, flatten, unflatten
 from app.i18n import strings
 
-SCHEMA = read_json(paths.CONFIG_DIR / "schema.json")
-DEFAULTS = flatten(read_json(paths.CONFIG_DIR / "defaults.json"))
+SCHEMA = resources.resource_json("config/schema.json")
+DEFAULTS = flatten(resources.resource_json("config/defaults.json"))
 
 
 @pytest.fixture
 def settings(tmp_path):
-    """Настройки с отдельным settings.json во временной папке."""
-    return Settings.load(user_file=tmp_path / "settings.json")
-
-
-@pytest.fixture
-def config_copy(tmp_path):
-    """Копия app/config во временной папке (для своих профилей)."""
-    target = tmp_path / "config"
-    shutil.copytree(paths.CONFIG_DIR, target,
-                    ignore=shutil.ignore_patterns("*.py", "__pycache__", "settings.json", "custom"))
-    return target
+    """Настройки с отдельной папкой пользователя (settings.json, свои профили) во временной папке."""
+    return Settings.load(user_dir=tmp_path)
 
 
 # ------------------------------------------------------------------ схема и подписи
@@ -74,8 +63,21 @@ def test_broken_schema_entry_is_reported():
 
 
 def test_flatten_and_unflatten_are_inverse():
-    tree = read_json(paths.CONFIG_DIR / "defaults.json")
+    tree = resources.resource_json("config/defaults.json")
     assert unflatten(flatten(tree)) == tree
+
+
+def test_program_files_are_found_by_resources():
+    for name in ("config/defaults.json", "config/schema.json", "config/profiles/fast.json",
+                 "i18n/ru.json", "gui/icon.png"):
+        assert resources.resource_exists(name), name
+    assert resources.resource_bytes("gui/icon.png").startswith(b"\x89PNG")
+
+
+def test_user_files_live_next_to_program():
+    """В обычном варианте настройки пользователя лежат в app/config, как в SPEC.md."""
+    assert paths.USER_CONFIG_DIR == paths.APP_DIR / "config"
+    assert paths.LOGS_DIR.parent == paths.APP_DIR.parent
 
 
 # ------------------------------------------------------------------ числа из SPEC.md
@@ -199,7 +201,7 @@ def test_attack_estimate_matches_spec_table(settings, name):
 
 
 def test_medium_profile_equals_defaults():
-    values = read_json(paths.CONFIG_DIR / "profiles" / "medium.json")["values"]
+    values = resources.resource_json("config/profiles/medium.json")["values"]
     for key, value in values.items():
         assert DEFAULTS[key] == value, key
 
@@ -211,8 +213,8 @@ def test_builtin_profile_keeps_other_settings(settings):
     assert settings["ga.population"] == 40
 
 
-def test_custom_profile_roundtrip(config_copy, tmp_path):
-    s = Settings.load(config_dir=config_copy, user_file=tmp_path / "settings.json")
+def test_custom_profile_roundtrip(tmp_path):
+    s = Settings.load(user_dir=tmp_path)
     s.set("ga.population", 64)
     s.set("ga.islands", 4)
     s.set("run.languages", ["he"])
@@ -223,14 +225,15 @@ def test_custom_profile_roundtrip(config_copy, tmp_path):
     assert (s["ga.population"], s["ga.islands"], s["run.languages"]) == (64, 4, ["he"])
     assert s["cost.seconds_per_op"] == DEFAULTS["cost.seconds_per_op"]
     assert s["run.profile"] == "Мой профиль"
+    assert (tmp_path / "profiles" / "custom" / "Мой профиль.json").is_file()
     names = {p["name"]: p for p in s.list_profiles()}
     assert names["Мой профиль"]["builtin"] is False
     assert set(BUILTIN_PROFILES) <= set(names)
 
 
 @pytest.mark.parametrize("bad_name", ["", "   ", "a/b", "что?", "CON", "fast", ".скрытый", "x" * 65])
-def test_custom_profile_name_rules(config_copy, tmp_path, bad_name):
-    s = Settings.load(config_dir=config_copy, user_file=tmp_path / "settings.json")
+def test_custom_profile_name_rules(tmp_path, bad_name):
+    s = Settings.load(user_dir=tmp_path)
     with pytest.raises(SettingsError):
         s.save_custom_profile(bad_name)
 
@@ -300,13 +303,13 @@ def test_update_applies_all_or_nothing(settings):
 
 def test_save_and_reload_keeps_only_changes(tmp_path):
     path = tmp_path / "settings.json"
-    s = Settings.load(user_file=path)
+    s = Settings.load(user_dir=tmp_path)
     s.set("ga.population", 48)
     s.set("run.languages", ["ru", "he"])
     s.save()
     stored = json.loads(path.read_text(encoding="utf-8"))
     assert stored["values"] == {"ga.population": 48, "run.languages": ["ru", "he"]}
-    again = Settings.load(user_file=path)
+    again = Settings.load(user_dir=tmp_path)
     assert again.as_flat() == s.as_flat()
     assert not again.warnings
 
@@ -314,7 +317,7 @@ def test_save_and_reload_keeps_only_changes(tmp_path):
 def test_broken_settings_file_is_set_aside_not_deleted(tmp_path):
     path = tmp_path / "settings.json"
     path.write_text("{испорчено", encoding="utf-8")
-    s = Settings.load(user_file=path)
+    s = Settings.load(user_dir=tmp_path)
     assert s.as_flat() == DEFAULTS
     assert s.warnings
     backups = list(tmp_path.glob("settings.broken-*.json"))
@@ -325,7 +328,7 @@ def test_bad_entries_in_settings_file_are_skipped_with_warning(tmp_path):
     path = tmp_path / "settings.json"
     path.write_text(json.dumps({"version": 1, "values": {
         "ga.population": 52, "ga.generations": -5, "нет.такой": 1}}), encoding="utf-8")
-    s = Settings.load(user_file=path)
+    s = Settings.load(user_dir=tmp_path)
     assert s["ga.population"] == 52
     assert s["ga.generations"] == DEFAULTS["ga.generations"]
     assert len(s.warnings) == 2
@@ -333,6 +336,6 @@ def test_bad_entries_in_settings_file_are_skipped_with_warning(tmp_path):
 
 def test_nothing_is_written_until_save(tmp_path):
     path = tmp_path / "settings.json"
-    s = Settings.load(user_file=path)
+    s = Settings.load(user_dir=tmp_path)
     s.set("ga.population", 44)
     assert not path.exists()

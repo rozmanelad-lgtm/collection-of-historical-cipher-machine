@@ -1,12 +1,45 @@
-"""Пути программы. Всё считается от папки программы — никаких жёстко прописанных путей."""
+"""Пути программы. Всё считается от папки программы — никаких жёстко прописанных путей.
 
+Файлы бывают двух видов:
+  * файлы программы (только чтение): app/config/defaults.json, schema.json,
+    готовые профили, app/i18n/ru.json, значок — читаются через app/resources.py;
+  * файлы пользователя (запись): settings.json, свои профили, журналы, кеш,
+    результаты, корпуса — лежат в ROOT.
+"""
+
+import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-APP_DIR = ROOT / "app"
-CONFIG_DIR = APP_DIR / "config"
-SETTINGS_FILE = CONFIG_DIR / "settings.json"
-I18N_DIR = APP_DIR / "i18n"
+SINGLE_FILE = False                            # True в однофайловой сборке (packaging/build_single_file.py)
+FROZEN = bool(getattr(sys, "frozen", False))   # программа превращена в .exe (PyInstaller и т. п.)
+
+APP_DIR = Path(__file__).resolve().parent      # папка пакета app (файлы программы)
+
+
+def _program_root() -> Path:
+    if FROZEN:      # рядом с .exe, а не во временной папке, куда .exe себя распаковывает
+        return Path(sys.executable).resolve().parent
+    return APP_DIR if SINGLE_FILE else APP_DIR.parent
+
+
+def _writable(folder: Path) -> bool:
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        probe = folder / ".cipherforge-write-test"
+        probe.write_bytes(b"")
+        probe.unlink()
+        return True
+    except OSError:
+        return False
+
+
+ROOT = _program_root()
+if (FROZEN or SINGLE_FILE) and not _writable(ROOT):
+    ROOT = Path.home() / "CipherForge"         # например, если .exe лежит в Program Files
+
+# Настройки пользователя: в обычном варианте — app/config (как в SPEC.md),
+# в однофайловом и в .exe — папка config рядом с программой.
+USER_CONFIG_DIR = ROOT / "config" if (FROZEN or SINGLE_FILE) else APP_DIR / "config"
 CORPUS_DIR = ROOT / "corpus"
 CACHE_DIR = ROOT / "cache"
 LOGS_DIR = ROOT / "logs"
@@ -17,7 +50,7 @@ LANGUAGES = ("en", "ru", "he")
 
 def ensure_runtime_dirs() -> None:
     """Создаёт папки, которые программа заполняет во время работы."""
-    for folder in (CACHE_DIR, LOGS_DIR, RESULTS_DIR):
+    for folder in (CACHE_DIR, LOGS_DIR, RESULTS_DIR, USER_CONFIG_DIR):
         folder.mkdir(parents=True, exist_ok=True)
     for lang in LANGUAGES:
         (CORPUS_DIR / lang).mkdir(parents=True, exist_ok=True)

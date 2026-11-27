@@ -2,19 +2,17 @@
 
 from __future__ import annotations
 
-import json
 import logging
 from functools import lru_cache
 
-from app import paths
+from app import resources
 
 log = logging.getLogger(__name__)
 
 
 @lru_cache(maxsize=None)
 def strings(lang: str = "ru") -> dict:
-    with open(paths.I18N_DIR / f"{lang}.json", encoding="utf-8") as f:
-        return json.load(f)
+    return resources.resource_json(f"i18n/{lang}.json")
 
 
 def t(*parts: str, **fmt) -> str:

@@ -24,6 +24,27 @@
 Чёрное окно консоли не закрывайте, пока работаете: в нём видны сообщения
 программы.
 
+## Один файл и .exe
+
+Всю программу можно получить одним файлом `cipherforge.py` (собирается командой
+`.venv/bin/python packaging/build_single_file.py`, появляется в папке `dist`).
+Ему нужен только Python и PyQt6:
+
+```
+pip install PyQt6
+python cipherforge.py
+```
+
+Превратить его в `.exe` (на Windows):
+
+```
+pip install pyinstaller
+pyinstaller --onefile --windowed --name CipherForge --icon cipherforge.ico cipherforge.py
+```
+
+Настройки, журналы и результаты программа хранит рядом с `cipherforge.py`
+(или рядом с `.exe`) в папках `config`, `logs`, `results` и других.
+
 ## Если что-то пошло не так
 
 Программа сама объясняет причину. Частые случаи:

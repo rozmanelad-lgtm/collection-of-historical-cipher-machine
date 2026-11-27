@@ -3,6 +3,9 @@
 cache/
 logs/
 results/
+# Результаты сборки (packaging/)
+build/
+dist/
 .install.lock
 app/config/settings.json
 app/config/profiles/custom/

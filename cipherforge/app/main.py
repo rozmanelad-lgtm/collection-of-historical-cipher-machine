@@ -12,7 +12,7 @@ from pathlib import Path
 if __package__ in (None, ""):   # запуск файлом: python app/main.py
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app import APP_NAME, __version__, paths  # noqa: E402
+from app import APP_NAME, __version__, paths, resources  # noqa: E402
 
 log = logging.getLogger("cipherforge")
 _crash_log = None   # файл для faulthandler должен оставаться открытым
@@ -22,12 +22,12 @@ def setup_logging() -> None:
     """Журнал в logs/app.log и в консоль; аварийные падения — в logs/crash.log."""
     global _crash_log
     paths.ensure_runtime_dirs()
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-        handlers=[logging.FileHandler(paths.LOGS_DIR / "app.log", encoding="utf-8"),
-                  logging.StreamHandler(sys.stderr)],
-    )
+    handlers: list[logging.Handler] = [logging.FileHandler(paths.LOGS_DIR / "app.log", encoding="utf-8")]
+    if sys.stderr is not None:   # у pythonw.exe (Windows-версия без консоли) stderr нет
+        handlers.append(logging.StreamHandler(sys.stderr))
+    logging.basicConfig(level=logging.INFO,
+                        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+                        handlers=handlers)
     if _crash_log is None:
         _crash_log = open(paths.LOGS_DIR / "crash.log", "a", encoding="utf-8")
         faulthandler.enable(_crash_log)
@@ -38,6 +38,16 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--quit-after", type=int, metavar="МС",
                         help="закрыть окно через столько миллисекунд (для автоматических проверок)")
     return parser.parse_args(argv)
+
+
+def set_windows_app_id() -> None:
+    """Своя группа на панели задач Windows (иначе окно сгруппируется как «Python»)."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("CipherForge.App")
+        except (AttributeError, OSError):
+            pass
 
 
 def install_excepthook() -> None:
@@ -60,6 +70,7 @@ def main(argv: list[str] | None = None) -> int:
     log.info("Запуск %s %s, Python %s", APP_NAME, __version__, sys.version.split()[0])
     try:
         from PyQt6.QtCore import QTimer
+        from PyQt6.QtGui import QIcon, QPixmap
         from PyQt6.QtWidgets import QApplication
     except ImportError as exc:
         log.error("Не удалось загрузить PyQt6: %s", exc)
@@ -69,9 +80,13 @@ def main(argv: list[str] | None = None) -> int:
     from app.gui.main_window import MainWindow
 
     settings = Settings.load()
+    set_windows_app_id()
     app = QApplication([sys.argv[0]])
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(__version__)
+    icon = QPixmap()
+    icon.loadFromData(resources.resource_bytes("gui/icon.png"))
+    app.setWindowIcon(QIcon(icon))
     if settings["ui.font_size"]:
         font = app.font()
         font.setPointSize(settings["ui.font_size"])

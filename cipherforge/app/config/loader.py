@@ -1,12 +1,13 @@
 """Загрузка, проверка и сохранение настроек.
 
-Где что лежит (всё в app/config/):
-  defaults.json      все значения по умолчанию (числа из SPEC.md);
-  schema.json        описание каждой настройки: тип, диапазон, уровень
-                     (основная или расширенная), вкладка и группа в интерфейсе;
-  profiles/*.json    готовые профили «Быстро», «Средне», «Тщательно»;
-  profiles/custom/   профили, сохранённые пользователем;
-  settings.json      то, что пользователь изменил (создаётся само).
+Файлы программы (только чтение, читаются через app/resources.py):
+  app/config/defaults.json    все значения по умолчанию (числа из SPEC.md);
+  app/config/schema.json      описание каждой настройки: тип, диапазон, уровень
+                              (основная или расширенная), вкладка и группа;
+  app/config/profiles/*.json  готовые профили «Быстро», «Средне», «Тщательно».
+Файлы пользователя (в paths.USER_CONFIG_DIR, обычно app/config):
+  settings.json               то, что пользователь изменил (создаётся само);
+  profiles/custom/*.json      профили, сохранённые пользователем.
 Подписи и подсказки к настройкам лежат в app/i18n/ru.json.
 
 Внутри программы настройки адресуются плоскими ключами через точку:
@@ -26,7 +27,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from app import paths
+from app import paths, resources
 from app.i18n import setting_label, t
 
 log = logging.getLogger(__name__)
@@ -120,8 +121,8 @@ class Schema:
         self.entries = entries
 
     @classmethod
-    def load(cls, path: Path | str) -> "Schema":
-        return cls(read_json(path))
+    def load(cls) -> "Schema":
+        return cls(resources.resource_json("config/schema.json"))
 
     @staticmethod
     def _check_spec(key: str, spec: dict) -> None:
@@ -272,24 +273,21 @@ class Schema:
 class Settings:
     """Текущие значения всех настроек с проверкой при каждом изменении."""
 
-    def __init__(self, schema: Schema, defaults: dict, config_dir: Path, user_file: Path):
+    def __init__(self, schema: Schema, defaults: dict, user_dir: Path):
         self.schema = schema
-        self.config_dir = Path(config_dir)
-        self.user_file = Path(user_file)
+        self.user_dir = Path(user_dir)
+        self.user_file = self.user_dir / "settings.json"
         self._defaults = copy.deepcopy(defaults)
         self._values = copy.deepcopy(defaults)
         self.warnings: list[str] = []
 
     @classmethod
-    def load(cls, config_dir: Path | str | None = None,
-             user_file: Path | str | None = None) -> "Settings":
-        """Значения по умолчанию + сохранённые изменения пользователя (settings.json)."""
-        config_dir = Path(config_dir) if config_dir else paths.CONFIG_DIR
-        user_file = Path(user_file) if user_file else config_dir / paths.SETTINGS_FILE.name
-        schema = Schema.load(config_dir / "schema.json")
-        defaults = flatten(read_json(config_dir / "defaults.json"))
+    def load(cls, user_dir: Path | str | None = None) -> "Settings":
+        """Значения по умолчанию + сохранённые изменения пользователя (user_dir/settings.json)."""
+        schema = Schema.load()
+        defaults = flatten(resources.resource_json("config/defaults.json"))
         cls.check_defaults(schema, defaults)
-        settings = cls(schema, defaults, config_dir, user_file)
+        settings = cls(schema, defaults, Path(user_dir) if user_dir else paths.USER_CONFIG_DIR)
         settings._read_user_file()
         return settings
 
@@ -382,18 +380,14 @@ class Settings:
     # --- профили
 
     @property
-    def profiles_dir(self) -> Path:
-        return self.config_dir / "profiles"
-
-    @property
     def custom_profiles_dir(self) -> Path:
-        return self.profiles_dir / "custom"
+        return self.user_dir / "profiles" / "custom"
 
     def list_profiles(self) -> list[dict]:
         """Готовые профили и профили пользователя: имя, название, описание."""
         result = []
         for name in BUILTIN_PROFILES:
-            data = read_json(self.profiles_dir / f"{name}.json")
+            data = resources.resource_json(f"config/profiles/{name}.json")
             result.append({"name": name, "title": data.get("title", name),
                            "description": data.get("description", ""), "builtin": True})
         if self.custom_profiles_dir.is_dir():
@@ -410,11 +404,13 @@ class Settings:
     def apply_profile(self, name: str) -> None:
         """Готовый профиль меняет только свои ключи; свой профиль задаёт все настройки целиком."""
         builtin = name in BUILTIN_PROFILES
-        path = (self.profiles_dir if builtin else self.custom_profiles_dir) / f"{name}.json"
-        if not path.is_file():
+        path = self.custom_profiles_dir / f"{name}.json"
+        if not builtin and not path.is_file():
             raise SettingsError(t("validation", "profile_missing", name=name))
         try:
-            values = read_json(path)["values"]
+            data = (resources.resource_json(f"config/profiles/{name}.json") if builtin
+                    else read_json(path))
+            values = data["values"]
             if not isinstance(values, dict):
                 raise ValueError
             checked = {key: self.schema.validate(key, value) for key, value in values.items()}
