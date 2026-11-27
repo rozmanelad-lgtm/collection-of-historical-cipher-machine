@@ -5,7 +5,10 @@ logs/
 results/
 # Результаты сборки (packaging/)
 build/
-dist/
+dist/*
+# Однофайловую версию храним в репозитории, чтобы её можно было скачать с GitHub
+!dist/cipherforge.py
+!dist/cipherforge.ico
 .install.lock
 app/config/settings.json
 app/config/profiles/custom/
