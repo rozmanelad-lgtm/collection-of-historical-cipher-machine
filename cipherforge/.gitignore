@@ -7,7 +7,7 @@ results/
 build/
 dist/*
 # Однофайловую версию храним в репозитории, чтобы её можно было скачать с GitHub
-!dist/cipherforge.py
+!dist/cipherforge-*.py
 !dist/cipherforge.ico
 .install.lock
 app/config/settings.json

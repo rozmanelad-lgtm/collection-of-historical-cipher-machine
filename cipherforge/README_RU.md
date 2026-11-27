@@ -26,24 +26,28 @@
 
 ## Один файл и .exe
 
-Всю программу можно получить одним файлом `cipherforge.py` (собирается командой
+Всю программу можно получить одним файлом `cipherforge-<версия>.py`, например
+`cipherforge-0.4.1.py` (собирается командой
 `.venv/bin/python packaging/build_single_file.py`, появляется в папке `dist`).
-Ему нужен только Python и PyQt6:
+У каждой сборки свой номер версии в имени файла.
+
+Ему нужен только Python 3.10–3.15. Запустите файл двойным щелчком (или командой
+`python cipherforge-0.4.1.py`). При первом запуске он сам создаст рядом с собой
+папку `.venv` и поставит туда нужные библиотеки — как `start.py`: нужен
+интернет, около 200 МБ, несколько минут, ход установки виден в окне. Дальше
+окно программы открывается сразу. Если что-то не так, окно с сообщением не
+закрывается само.
+
+Превратить его в `.exe` (на Windows) — после первого запуска, интерпретатором из
+`.venv` (в нём уже есть все библиотеки):
 
 ```
-pip install PyQt6
-python cipherforge.py
+.venv\Scripts\python -m pip install pyinstaller
+.venv\Scripts\python -m PyInstaller --onefile --windowed --name CipherForge-0.4.1 --icon cipherforge.ico cipherforge-0.4.1.py
 ```
 
-Превратить его в `.exe` (на Windows):
-
-```
-pip install pyinstaller
-pyinstaller --onefile --windowed --name CipherForge --icon cipherforge.ico cipherforge.py
-```
-
-Настройки, журналы и результаты программа хранит рядом с `cipherforge.py`
-(или рядом с `.exe`) в папках `config`, `logs`, `results` и других.
+Настройки, журналы и результаты программа хранит рядом с файлом (или рядом
+с `.exe`) в папках `config`, `logs`, `results` и других.
 
 ## Если что-то пошло не так
 

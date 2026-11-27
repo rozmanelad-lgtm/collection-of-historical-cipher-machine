@@ -14,6 +14,10 @@
 Ничего не ставится глобально, права администратора не нужны.
 После первой установки интернет не нужен.
 
+Однофайловая версия (dist/cipherforge-<версия>.py) содержит этот же файл
+внутри и выполняет его при запуске двойным щелчком: своя папка .venv рядом
+с файлом, список библиотек — встроенный, запускается сам этот файл.
+
 В файле только стандартная библиотека и простой синтаксис: даже старый
 Python должен дойти до понятного сообщения о версии.
 """
@@ -39,6 +43,12 @@ LOCK_FILE = os.path.join(ROOT, ".install.lock")
 LOG_DIR = os.path.join(ROOT, "logs")
 INSTALL_LOG = os.path.join(LOG_DIR, "install.log")
 LOCK_STALE_SECONDS = 3 * 3600   # замок старше трёх часов считаем брошенным
+
+# Чем запускать программу из .venv: python + APP_COMMAND + аргументы.
+# Однофайловая версия подставляет сюда путь к самой себе.
+APP_COMMAND = ["-m", "app.main"]
+# Метка для запущенной программы: «библиотеки уже проверены, ставить ничего не надо».
+CHILD_ENV = "CIPHERFORGE_CHILD"
 
 # Что должно импортироваться после установки.
 REQUIRED_MODULES = ["numpy", "numba", "deap", "matplotlib", "reportlab",
@@ -121,7 +131,7 @@ def python_problem(version, pointer_bytes, system, machine):
             and tuple(version[:2]) > INTEL_MAC_MAX_PYTHON):
         return ("На Mac с процессором Intel библиотека numba есть только для Python до 3.13,\n"
                 "а запущен %s. Установите Python 3.13 с %s\n"
-                "и запустите ./start.sh снова." % (found, PYTHON_URL))
+                "и запустите программу снова." % (found, PYTHON_URL))
     return None
 
 
@@ -134,7 +144,7 @@ def windows_long_path_problem(root, long_paths_enabled):
     return ("Путь к папке программы слишком длинный (%d символов). Windows не даст\n"
             "установить библиотеки: внутри .venv получатся пути длиннее 260 символов.\n"
             "Перенесите папку программы ближе к корню диска, например в C:\\CipherForge,\n"
-            "и запустите start.bat оттуда." % len(root))
+            "и запустите программу оттуда." % len(root))
 
 
 def windows_long_paths_enabled():
@@ -432,27 +442,63 @@ def prepare_environment(python):
 def launch(python, args):
     say("Открываю окно программы. Это окно не закрывайте: в нём видны сообщения программы.")
     try:
-        return subprocess.call([python, "-m", "app.main"] + list(args), cwd=ROOT,
-                               env=clean_env({"PYTHONUTF8": "1"}))
+        return subprocess.call([python] + APP_COMMAND + list(args), cwd=ROOT,
+                               env=clean_env({"PYTHONUTF8": "1", CHILD_ENV: "1"}))
     except KeyboardInterrupt:
         return 130
+
+
+def has_console():
+    try:
+        return sys.stdin is not None and sys.stdout is not None and sys.stdin.isatty()
+    except (AttributeError, ValueError, OSError):
+        return False
+
+
+def message_box(text):
+    """Окно с сообщением в Windows — когда консоли нет (запуск через pythonw)."""
+    if os.name == "nt":
+        try:
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(None, text, "ШифроКузня", 0x10)
+        except (AttributeError, OSError, ImportError):
+            pass
+
+
+def pause_before_exit():
+    """При запуске двойным щелчком (без start.bat) окно иначе закроется раньше, чем
+    человек прочитает сообщение."""
+    if os.name == "nt" and not os.environ.get("CIPHERFORGE_LAUNCHER") and has_console():
+        try:
+            input("Нажмите Enter, чтобы закрыть окно…")
+        except (EOFError, KeyboardInterrupt):
+            pass
 
 
 def fail(message):
     banner("Запустить программу не получилось")
     say(message)
     say()
-    # При запуске двойным щелчком по start.py (без start.bat) окно иначе сразу закроется.
-    if os.name == "nt" and not os.environ.get("CIPHERFORGE_LAUNCHER") and sys.stdin.isatty():
-        try:
-            input("Нажмите Enter, чтобы закрыть окно…")
-        except (EOFError, KeyboardInterrupt):
-            pass
+    if os.name == "nt" and not has_console():
+        message_box(message)
+    else:
+        pause_before_exit()
     return 1
+
+
+def safe_output():
+    """Сообщения по-русски не должны ронять установщик, если вывод идёт не в окно
+    консоли, а в файл или канал со старой кодировкой."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="backslashreplace")
+        except (AttributeError, ValueError):
+            pass
 
 
 def main(argv=None):
     args = sys.argv[1:] if argv is None else list(argv)
+    safe_output()
     say("ШифроКузня — запуск (Python %s, %s %s)" % (
         platform.python_version(), platform.system(), platform.machine()))
 
@@ -461,7 +507,7 @@ def main(argv=None):
     if problem:
         return fail(problem)
     if not os.path.isfile(REQUIREMENTS):
-        return fail("Не найден файл requirements.txt рядом со start.py: %s" % REQUIREMENTS)
+        return fail("Не найден список библиотек: %s" % REQUIREMENTS)
     os.makedirs(LOG_DIR, exist_ok=True)
 
     python = venv_python(VENV_DIR, os.name == "nt")
@@ -491,6 +537,7 @@ def main(argv=None):
         banner("Программа завершилась с ошибкой")
         say(app_failure_message(code))
         say()
+        pause_before_exit()
     return code
 
 

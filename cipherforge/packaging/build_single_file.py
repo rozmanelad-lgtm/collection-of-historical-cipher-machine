@@ -1,10 +1,19 @@
-"""Склеивает программу в один файл dist/cipherforge.py.
+"""Склеивает программу в один файл dist/cipherforge-<версия>.py.
 
 В файл входят все модули пакета app и встроенные файлы программы (значения по
 умолчанию, схема настроек, профили, строки интерфейса, значок), так что рядом
 ничего класть не нужно. Файлы пользователя (config/settings.json, журналы,
-результаты, корпуса) программа создаёт рядом с cipherforge.py, а если файл
-превратить в .exe — рядом с .exe.
+результаты, корпуса) программа создаёт рядом с файлом, а если файл превратить
+в .exe — рядом с .exe.
+
+В начало файла встроены start.py и requirements.txt: при запуске двойным
+щелчком файл сам создаёт папку .venv рядом с собой, ставит туда закреплённые
+версии библиотек (журнал виден в окне) и запускает окно программы отдельным
+процессом. Если что-то не так, окно с сообщением не закрывается само.
+
+У каждой сборки своё имя: номер версии берётся из app/__init__.py. Если файл
+с этим номером уже лежит в последнем коммите, а содержимое изменилось, сборка
+останавливается — сначала поднимите версию.
 
 Запуск из папки программы:
     .venv/bin/python packaging/build_single_file.py
@@ -24,6 +33,7 @@ from __future__ import annotations
 import ast
 import base64
 import io
+import subprocess
 import sys
 import tokenize
 from pathlib import Path
@@ -213,7 +223,6 @@ def imports_block(modules: list[Module]) -> str:
     return "\n".join(lines(True) + [""] + lines(False)) + "\n"
 
 
-PIP_NAMES = {"bidi": "python-bidi", "fontTools": "fonttools"}      # имя для pip, если отличается
 CHECK_IMPORT = {"PyQt6": "PyQt6.QtWidgets"}                          # что импортировать для проверки
 
 
@@ -302,15 +311,20 @@ def resources_block() -> str:
 
 HEADER = '''#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""{name} (CipherForge) {version} — вся программа в одном файле.
+r\"\"\"{name} (CipherForge) {version} — вся программа в одном файле.
 
-Запуск:
-    pip install {pip_names}
-    python cipherforge.py
+Запуск: двойной щелчок по файлу или команда
+    python {file_name}
+При первом запуске программа сама ставит нужные библиотеки в папку .venv рядом
+с этим файлом (нужен интернет, скачивается около 200 МБ, несколько минут); ход
+установки виден в окне. Дальше окно программы открывается сразу, без интернета.
+Ничего не ставится глобально, права администратора не нужны. Если что-то не так,
+окно с сообщением не закрывается само: прочитайте его и нажмите Enter.
 
-Превратить в .exe (Windows):
-    pip install pyinstaller
-    pyinstaller --onefile --windowed --name CipherForge --icon cipherforge.ico cipherforge.py
+Превратить в .exe (Windows) — после первого запуска, интерпретатором из .venv
+(в нём уже есть все библиотеки):
+    .venv\\Scripts\\python -m pip install pyinstaller
+    .venv\\Scripts\\python -m PyInstaller --onefile --windowed --name CipherForge-{version} --icon cipherforge.ico {file_name}
 
 Файлы пользователя (config/settings.json, журналы, результаты, корпуса) программа
 создаёт рядом с этим файлом, а у .exe — рядом с .exe. Если туда писать нельзя
@@ -318,23 +332,80 @@ HEADER = '''#!/usr/bin/env python3
 
 Файл собран из исходников (папка app) скриптом packaging/build_single_file.py:
 правьте исходники и пересобирайте, а не этот файл.
-"""
+\"\"\"
 
 from __future__ import annotations
 
+import os
 import sys
 
-if sys.version_info < (3, 10):
-    sys.exit("Нужен Python 3.10 или новее, а запущен %d.%d." % sys.version_info[:2])
-_missing = []
-for _module in {check_modules!r}:   # проверяем заранее, чтобы ошибка была понятной
+_NEEDED_MODULES = {check_modules!r}
+_CHILD_ENV = "CIPHERFORGE_CHILD"     # окно запущено установщиком: библиотеки уже проверены
+
+# Установщик (start.py) и список библиотек (requirements.txt) — встроенные копии.
+_START_SOURCE = {start_source}
+
+_REQUIREMENTS = {requirements}
+
+
+def _bootstrap(argv):
+    \"\"\"Запуск двойным щелчком: своя папка .venv рядом с файлом, библиотеки, окно.\"\"\"
+    here = os.path.abspath(__file__)
+    start = {{"__name__": "cipherforge_start", "__file__": here}}
+    exec(compile(_START_SOURCE, "start.py (встроенный)", "exec"), start)
+    requirements = os.path.join(os.path.dirname(here), "cache", "requirements.txt")
     try:
-        __import__(_module)
-    except ImportError as _exc:
-        _missing.append(f"{{_module}} ({{_exc}})")
+        os.makedirs(os.path.dirname(requirements), exist_ok=True)
+        try:
+            with open(requirements, encoding="utf-8") as old:
+                same = old.read() == _REQUIREMENTS
+        except OSError:
+            same = False
+        if not same:
+            with open(requirements, "w", encoding="utf-8") as new:
+                new.write(_REQUIREMENTS)
+    except OSError as exc:
+        return start["fail"]("Не удалось записать список библиотек рядом с программой:\\n%s\\n"
+                             "Перенесите файл в папку, куда можно писать (например, C:\\\\CipherForge)."
+                             % exc)
+    start["REQUIREMENTS"] = requirements
+    start["APP_COMMAND"] = [here]
+    return start["main"](argv)
+
+
+def _missing_modules():
+    missing = []
+    for name in _NEEDED_MODULES:
+        try:
+            __import__(name)
+        except ImportError as exc:
+            missing.append("%s (%s)" % (name, exc))
+    return missing
+
+
+def _report_missing(missing):
+    text = "Не хватает библиотек: " + "; ".join(missing)
+    if getattr(sys, "frozen", False):
+        text += ("\\n\\nВ .exe не попали нужные библиотеки. Соберите .exe интерпретатором из папки "
+                 ".venv: сначала один раз запустите файл {file_name} (он поставит библиотеки), "
+                 "затем выполните команды из его начала.")
+        if os.name == "nt":
+            try:
+                import ctypes
+                ctypes.windll.user32.MessageBoxW(None, text, "ШифроКузня", 0x10)
+            except (AttributeError, OSError):
+                pass
+    print(text, file=sys.stderr)
+    return 3
+
+
+if __name__ == "__main__" and not getattr(sys, "frozen", False) and not os.environ.get(_CHILD_ENV):
+    sys.exit(_bootstrap(sys.argv[1:]))
+_missing = _missing_modules()
 if _missing:
-    sys.exit("Не хватает библиотек: " + "; ".join(_missing)
-             + "\\nУстановите их командой:  pip install {pip_names}")
+    if __name__ == "__main__":
+        sys.exit(_report_missing(_missing))
+    raise ImportError("; ".join(_missing))
 '''
 
 
@@ -343,7 +414,24 @@ def section(title: str) -> str:
     return f"\n\n{bar}\n# {title}\n{bar}\n\n"
 
 
+def raw_literal(text: str) -> str:
+    """Многострочный литерал r'''...''' (встроенные start.py и requirements.txt)."""
+    if "'''" in text or text.endswith("\\"):
+        return repr(text)
+    return "r'''" + text + "'''"
+
+
+def file_name(version: str) -> str:
+    return f"cipherforge-{version}.py"
+
+
 def build(out: Path) -> Path:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(build_text(out.name), encoding="utf-8")
+    return out
+
+
+def build_text(name: str) -> str:
     modules = discover()
     if RESOURCES_MODULE not in modules:
         raise BuildError("Нет app/resources.py")
@@ -355,9 +443,10 @@ def build(out: Path) -> Path:
 
     from app import APP_NAME, __version__   # имя и версия для шапки
     modules_needed = third_party(order)
-    parts = [HEADER.format(name=APP_NAME, version=__version__,
-                           pip_names=" ".join(PIP_NAMES.get(m, m) for m in modules_needed),
-                           check_modules=tuple(CHECK_IMPORT.get(m, m) for m in modules_needed)),
+    parts = [HEADER.format(name=APP_NAME, version=__version__, file_name=name,
+                           check_modules=tuple(CHECK_IMPORT.get(m, m) for m in modules_needed),
+                           start_source=raw_literal((ROOT / "start.py").read_text(encoding="utf-8")),
+                           requirements=raw_literal((ROOT / "requirements.txt").read_text(encoding="utf-8"))),
              section("Импорты всех модулей") + imports_block(order)]
     for module in order:
         title = f"{module.path.relative_to(ROOT).as_posix()}"
@@ -370,10 +459,8 @@ def build(out: Path) -> Path:
         about = docstring_title(module)
         parts.append(section(f"{title}" + (f" — {about}" if about else "")) + code)
     text = "".join(parts).rstrip("\n") + "\n"
-    compile(text, str(out), "exec")          # синтаксис должен быть в порядке
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(text, encoding="utf-8")
-    return out
+    compile(text, name, "exec")              # синтаксис должен быть в порядке
+    return text
 
 
 def make_ico(target: Path) -> bool:
@@ -386,15 +473,39 @@ def make_ico(target: Path) -> bool:
     return True
 
 
+def released_text(name: str) -> str | None:
+    """Файл dist/<name> из последнего коммита (None — его там нет или нет git)."""
+    try:
+        proc = subprocess.run(["git", "show", f"HEAD:./dist/{name}"], cwd=ROOT,
+                              capture_output=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return proc.stdout.decode("utf-8") if proc.returncode == 0 else None
+
+
 def main() -> int:
     sys.path.insert(0, str(ROOT))
+    from app import __version__
+    name = file_name(__version__)
     try:
-        out = build(DIST / "cipherforge.py")
+        text = build_text(name)
     except BuildError as exc:
         print(f"Сборка не удалась: {exc}", file=sys.stderr)
         return 1
+    released = released_text(name)
+    if released is not None and released != text:
+        print(f"Сборка не удалась: версия {__version__} уже выпущена (dist/{name} в последнем "
+              f"коммите), а программа изменилась. Поднимите __version__ в app/__init__.py: "
+              f"у каждой сборки должно быть своё имя.", file=sys.stderr)
+        return 1
+    DIST.mkdir(parents=True, exist_ok=True)
+    for old in DIST.glob("cipherforge*.py"):         # прежние сборки (они есть в истории git)
+        if old.name != name:
+            old.unlink()
+    out = DIST / name
+    out.write_text(text, encoding="utf-8")
     size = out.stat().st_size / 1024
-    print(f"Готово: {out} ({size:.0f} КБ, {sum(1 for _ in out.open(encoding='utf-8'))} строк)")
+    print(f"Готово: {out} ({size:.0f} КБ, {text.count(chr(10))} строк)")
     if make_ico(DIST / "cipherforge.ico"):
         print(f"Значок для .exe: {DIST / 'cipherforge.ico'}")
     return 0
