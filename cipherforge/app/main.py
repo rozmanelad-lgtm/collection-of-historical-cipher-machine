@@ -67,6 +67,7 @@ def install_excepthook() -> None:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
     setup_logging()
+    paths.configure_numba_cache()
     log.info("Запуск %s %s, Python %s", APP_NAME, __version__, sys.version.split()[0])
     try:
         from PyQt6.QtCore import QTimer
@@ -77,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
         return 3
 
     from app.config.loader import Settings
-    from app.gui.main_window import MainWindow
+    from app.gui.main_window import MainWindow, apply_font_size
 
     settings = Settings.load()
     set_windows_app_id()
@@ -87,13 +88,12 @@ def main(argv: list[str] | None = None) -> int:
     icon = QPixmap()
     icon.loadFromData(resources.resource_bytes("gui/icon.png"))
     app.setWindowIcon(QIcon(icon))
-    if settings["ui.font_size"]:
-        font = app.font()
-        font.setPointSize(settings["ui.font_size"])
-        app.setFont(font)
+    app.setProperty("defaultPointSize", app.font().pointSize())
     install_excepthook()
 
     window = MainWindow(settings)
+    if settings["ui.font_size"]:
+        apply_font_size(settings["ui.font_size"])
     window.show()
     if args.quit_after:
         QTimer.singleShot(args.quit_after, app.quit)
@@ -103,4 +103,6 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    import multiprocessing
+    multiprocessing.freeze_support()      # нужно для .exe (PyInstaller) с процессами-исполнителями
     sys.exit(main())

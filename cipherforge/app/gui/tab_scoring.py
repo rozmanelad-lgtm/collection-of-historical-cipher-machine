@@ -1,7 +1,7 @@
-"""Вкладка «Оценка» (SPEC.md, раздел 19, п. 4). Пока заглушка."""
+"""Вкладка «Оценка» (SPEC.md, раздел 19, п. 4). Пока — пояснение и настройки."""
 
-from app.gui.placeholder import PlaceholderTab
+from app.gui.tab_base import InfoTab
 
 
-class ScoringTab(PlaceholderTab):
+class ScoringTab(InfoTab):
     key = "scoring"

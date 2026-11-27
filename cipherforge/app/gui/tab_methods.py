@@ -1,7 +1,7 @@
-"""Вкладка «Методы» (SPEC.md, раздел 19, п. 2). Пока заглушка."""
+"""Вкладка «Методы» (SPEC.md, раздел 19, п. 2). Пока — пояснение и настройки."""
 
-from app.gui.placeholder import PlaceholderTab
+from app.gui.tab_base import InfoTab
 
 
-class MethodsTab(PlaceholderTab):
+class MethodsTab(InfoTab):
     key = "methods"

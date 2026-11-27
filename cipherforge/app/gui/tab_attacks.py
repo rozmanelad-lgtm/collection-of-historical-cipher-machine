@@ -1,7 +1,7 @@
-"""Вкладка «Атаки и проверки» (SPEC.md, раздел 19, п. 3). Пока заглушка."""
+"""Вкладка «Атаки и проверки» (SPEC.md, раздел 19, п. 3). Пока — пояснение и настройки."""
 
-from app.gui.placeholder import PlaceholderTab
+from app.gui.tab_base import InfoTab
 
 
-class AttacksTab(PlaceholderTab):
+class AttacksTab(InfoTab):
     key = "attacks"

@@ -1,7 +1,7 @@
-"""Вкладка «Испытать шифр» (SPEC.md, раздел 19, п. 9). Пока заглушка."""
+"""Вкладка «Испытать шифр» (SPEC.md, раздел 19, п. 9). Пока — пояснение и настройки."""
 
-from app.gui.placeholder import PlaceholderTab
+from app.gui.tab_base import InfoTab
 
 
-class TryTab(PlaceholderTab):
+class TryTab(InfoTab):
     key = "try"

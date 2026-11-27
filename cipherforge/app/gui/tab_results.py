@@ -1,7 +1,7 @@
-"""Вкладка «Результаты» (SPEC.md, раздел 19, п. 8). Пока заглушка."""
+"""Вкладка «Результаты» (SPEC.md, раздел 19, п. 8). Пока — пояснение и настройки."""
 
-from app.gui.placeholder import PlaceholderTab
+from app.gui.tab_base import InfoTab
 
 
-class ResultsTab(PlaceholderTab):
+class ResultsTab(InfoTab):
     key = "results"

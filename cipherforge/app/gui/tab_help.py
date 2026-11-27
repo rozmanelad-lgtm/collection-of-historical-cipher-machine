@@ -1,7 +1,7 @@
-"""Вкладка «Справка» (SPEC.md, раздел 19, п. 10). Пока заглушка."""
+"""Вкладка «Справка» (SPEC.md, раздел 19, п. 10). Пока — пояснение и настройки."""
 
-from app.gui.placeholder import PlaceholderTab
+from app.gui.tab_base import InfoTab
 
 
-class HelpTab(PlaceholderTab):
+class HelpTab(InfoTab):
     key = "help"

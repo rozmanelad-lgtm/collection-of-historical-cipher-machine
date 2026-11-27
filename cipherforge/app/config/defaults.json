@@ -262,7 +262,326 @@
     "min_letters": 2000000,
     "recommended_letters": 10000000,
     "heldout_fraction": 0.1,
-    "sources": []
+    "sources": [
+      {
+        "url": "https://raw.githubusercontent.com/nltk/nltk_data/550b6625bcef1f2abff2ff770a5a0d272c9c6b2a/packages/corpora/gutenberg.zip",
+        "lang": "en",
+        "license": "Public domain (Project Gutenberg Selections, NLTK)",
+        "title": "Project Gutenberg Selections (18 книг, архив)"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Tolstoi_AnnaKarenina.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "Л. Толстой. Анна Каренина"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Dostoyevsky_PrestupleniyeINakazaniye.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "Ф. Достоевский. Преступление и наказание"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Turgenev_OttsyIDeti.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "И. Тургенев. Отцы и дети"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Gogol_Mertvye.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "Н. Гоголь. Мёртвые души"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Chekhov_Dama.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "А. Чехов. Дама с собачкой и другие рассказы"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Pushkin_CapitanskaaDochka.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "А. Пушкин. Капитанская дочка"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Gorky_FomaGordeev.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "М. Горький. Фома Гордеев"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Sologub_MelkijBes.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "Ф. Сологуб. Мелкий бес"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Tolstoi_VoynaIMir1.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "Л. Толстой. Война и мир, том 1"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Dostoyevski_Idiot.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "Ф. Достоевский. Идиот"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Turgenev_DvoryanskoyeGnezdo.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "И. Тургенев. Дворянское гнездо"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Gogol_Taras.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "Н. Гоголь. Тарас Бульба"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Pushkin_Dubrovsky.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "А. Пушкин. Дубровский"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Gorky_Mat.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "М. Горький. Мать"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Tolstoi_VoynaIMir2.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "Л. Толстой. Война и мир, том 2"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Dostoyevski_Biesy.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "Ф. Достоевский. Бесы"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Turgenev_Nov.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "И. Тургенев. Новь"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Tolstoi_VoynaIMir3.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "Л. Толстой. Война и мир, том 3"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Dostoyevsky_Karamazow1.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "Ф. Достоевский. Братья Карамазовы, часть 1"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Turgenev_Dym.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "И. Тургенев. Дым"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Tolstoi_VoynaIMir4.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "Л. Толстой. Война и мир, том 4"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Dostoyevsky_Karamazow2.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "Ф. Достоевский. Братья Карамазовы, часть 2"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Tolstoi_Voskreseniye.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "Л. Толстой. Воскресение"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Dostoyevsky_Karamazow3.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "Ф. Достоевский. Братья Карамазовы, часть 3"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Dostoyevsky_Karamazow4.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "Ф. Достоевский. Братья Карамазовы, часть 4"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Sologub_TjazolyjeSny.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "Ф. Сологуб. Тяжёлые сны"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/JoannaBy/RussianNovels/0398a127fecf9b0a113ded163658f9c112c83ec5/corpus/Gippius_Roman-Tzarevich.txt",
+        "lang": "ru",
+        "license": "Общественное достояние (авторы умерли до 1956 г.; собрание RussianNovels)",
+        "title": "З. Гиппиус. Роман-царевич"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/projectbenyehuda/public_domain_dump/5e4277fead7b565f32cc4b352abd3565023a77d8/txt_stripped/p6/m1432.txt",
+        "lang": "he",
+        "license": "Public domain (Project Ben-Yehuda volunteers, benyehuda.org)",
+        "title": "אברהם מאפו — עיט צבוע"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/projectbenyehuda/public_domain_dump/5e4277fead7b565f32cc4b352abd3565023a77d8/txt_stripped/p13/m1667.txt",
+        "lang": "he",
+        "license": "Public domain (Project Ben-Yehuda volunteers, benyehuda.org)",
+        "title": "אהרן אברהם קבק — שְלֹמֹה מוֹלְכוֹ: טרילוגיה"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/projectbenyehuda/public_domain_dump/5e4277fead7b565f32cc4b352abd3565023a77d8/txt_stripped/p1980/m45931.txt",
+        "lang": "he",
+        "license": "Public domain (Project Ben-Yehuda volunteers, benyehuda.org)",
+        "title": "אברהם פרימן — 1919 [רומן]"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/projectbenyehuda/public_domain_dump/5e4277fead7b565f32cc4b352abd3565023a77d8/txt_stripped/p422/m38470.txt",
+        "lang": "he",
+        "license": "Public domain (Project Ben-Yehuda volunteers, benyehuda.org)",
+        "title": "ראובן אשר ברודס — הדת והחיים"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/projectbenyehuda/public_domain_dump/5e4277fead7b565f32cc4b352abd3565023a77d8/txt_stripped/p94/m31536.txt",
+        "lang": "he",
+        "license": "Public domain (Project Ben-Yehuda volunteers, benyehuda.org)",
+        "title": "מנחם מנדל דוליצקי — מלחמת התחיה: ספּור יסודתו בדברי ימי ישראל"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/projectbenyehuda/public_domain_dump/5e4277fead7b565f32cc4b352abd3565023a77d8/txt_stripped/p156/m36886.txt",
+        "lang": "he",
+        "license": "Public domain (Project Ben-Yehuda volunteers, benyehuda.org)",
+        "title": "עמנואל הרומי — מחברות עמנואל בעריכת דב ירדן"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/projectbenyehuda/public_domain_dump/5e4277fead7b565f32cc4b352abd3565023a77d8/txt_stripped/p78/m59202.txt",
+        "lang": "he",
+        "license": "Public domain (Project Ben-Yehuda volunteers, benyehuda.org)",
+        "title": "דוד פוגל — חיי נישואים: רומן"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/projectbenyehuda/public_domain_dump/5e4277fead7b565f32cc4b352abd3565023a77d8/txt_stripped/p504/m13235.txt",
+        "lang": "he",
+        "license": "Public domain (Project Ben-Yehuda volunteers, benyehuda.org)",
+        "title": "יעקב רבינוביץ' — במוט עמים: ספור מימי ממלכת ישראל"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/projectbenyehuda/public_domain_dump/5e4277fead7b565f32cc4b352abd3565023a77d8/txt_stripped/p1066/m64596.txt",
+        "lang": "he",
+        "license": "Public domain (Project Ben-Yehuda volunteers, benyehuda.org)",
+        "title": "שלמה רייכנשטיין — ראשית"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/projectbenyehuda/public_domain_dump/5e4277fead7b565f32cc4b352abd3565023a77d8/txt_stripped/p403/m10291.txt",
+        "lang": "he",
+        "license": "Public domain (Project Ben-Yehuda volunteers, benyehuda.org)",
+        "title": "ישראל זרחי — ארץ לא זרועה"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/projectbenyehuda/public_domain_dump/5e4277fead7b565f32cc4b352abd3565023a77d8/txt_stripped/p44/m504.txt",
+        "lang": "he",
+        "license": "Public domain (Project Ben-Yehuda volunteers, benyehuda.org)",
+        "title": "מנדלי מוכר ספרים — בעמק הבכא"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/projectbenyehuda/public_domain_dump/5e4277fead7b565f32cc4b352abd3565023a77d8/txt_stripped/p727/m31469.txt",
+        "lang": "he",
+        "license": "Public domain (Project Ben-Yehuda volunteers, benyehuda.org)",
+        "title": "משה סמילנסקי — בצל הפרדסים"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/projectbenyehuda/public_domain_dump/5e4277fead7b565f32cc4b352abd3565023a77d8/txt_stripped/p92/m446.txt",
+        "lang": "he",
+        "license": "Public domain (Project Ben-Yehuda volunteers, benyehuda.org)",
+        "title": "בן ציון אלפס — מעשה אלפס: אהבה־לבבית טהורה"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/projectbenyehuda/public_domain_dump/5e4277fead7b565f32cc4b352abd3565023a77d8/txt_stripped/p95/m1909.txt",
+        "lang": "he",
+        "license": "Public domain (Project Ben-Yehuda volunteers, benyehuda.org)",
+        "title": "פרץ סמולנסקין — התועה בדרכי החיים: כרך ב"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/projectbenyehuda/public_domain_dump/5e4277fead7b565f32cc4b352abd3565023a77d8/txt_stripped/p611/m17235.txt",
+        "lang": "he",
+        "license": "Public domain (Project Ben-Yehuda volunteers, benyehuda.org)",
+        "title": "אלישבע — סמטאות"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/projectbenyehuda/public_domain_dump/5e4277fead7b565f32cc4b352abd3565023a77d8/txt_stripped/p1959/m44443.txt",
+        "lang": "he",
+        "license": "Public domain (Project Ben-Yehuda volunteers, benyehuda.org)",
+        "title": "שלמה הלל'ס — בהמוט ארץ כרך ב: במערבולת הזמן"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/projectbenyehuda/public_domain_dump/5e4277fead7b565f32cc4b352abd3565023a77d8/txt_stripped/p186/m1297.txt",
+        "lang": "he",
+        "license": "Public domain (Project Ben-Yehuda volunteers, benyehuda.org)",
+        "title": "ישעיהו ברשדסקי — נגד הזרם"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/projectbenyehuda/public_domain_dump/5e4277fead7b565f32cc4b352abd3565023a77d8/txt_stripped/p21/m2588.txt",
+        "lang": "he",
+        "license": "Public domain (Project Ben-Yehuda volunteers, benyehuda.org)",
+        "title": "אברהם שלום פרידברג — חליפות ותמורות"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/projectbenyehuda/public_domain_dump/5e4277fead7b565f32cc4b352abd3565023a77d8/txt_stripped/p65/m6876.txt",
+        "lang": "he",
+        "license": "Public domain (Project Ben-Yehuda volunteers, benyehuda.org)",
+        "title": "יחיאל יוסף לבונטין — השבועה"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/projectbenyehuda/public_domain_dump/5e4277fead7b565f32cc4b352abd3565023a77d8/txt_stripped/p6/m2358.txt",
+        "lang": "he",
+        "license": "Public domain (Project Ben-Yehuda volunteers, benyehuda.org)",
+        "title": "אברהם מאפו — אשמת שומרון"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/projectbenyehuda/public_domain_dump/5e4277fead7b565f32cc4b352abd3565023a77d8/txt_stripped/p13/m52945.txt",
+        "lang": "he",
+        "license": "Public domain (Project Ben-Yehuda volunteers, benyehuda.org)",
+        "title": "אהרן אברהם קבק — תולדות משפחה אחת: כרכים ראשון–שני: בחלל הריק"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/projectbenyehuda/public_domain_dump/5e4277fead7b565f32cc4b352abd3565023a77d8/txt_stripped/p422/m27907.txt",
+        "lang": "he",
+        "license": "Public domain (Project Ben-Yehuda volunteers, benyehuda.org)",
+        "title": "ראובן אשר ברודס — שתי הקצוות: רומן"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/projectbenyehuda/public_domain_dump/5e4277fead7b565f32cc4b352abd3565023a77d8/txt_stripped/p504/m11764.txt",
+        "lang": "he",
+        "license": "Public domain (Project Ben-Yehuda volunteers, benyehuda.org)",
+        "title": "יעקב רבינוביץ' — נדודי עמשי השומר"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/projectbenyehuda/public_domain_dump/5e4277fead7b565f32cc4b352abd3565023a77d8/txt_stripped/p403/m29108.txt",
+        "lang": "he",
+        "license": "Public domain (Project Ben-Yehuda volunteers, benyehuda.org)",
+        "title": "ישראל זרחי — כפר השילוח"
+      },
+      {
+        "url": "https://raw.githubusercontent.com/projectbenyehuda/public_domain_dump/5e4277fead7b565f32cc4b352abd3565023a77d8/txt_stripped/p95/m66580.txt",
+        "lang": "he",
+        "license": "Public domain (Project Ben-Yehuda volunteers, benyehuda.org)",
+        "title": "פרץ סמולנסקין — גאון ושבר"
+      }
+    ]
   },
   "lm": {
     "attack_ngram": 4,

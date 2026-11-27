@@ -1,7 +1,7 @@
-"""Вкладка «Генетика» (SPEC.md, раздел 19, п. 5). Пока заглушка."""
+"""Вкладка «Генетика» (SPEC.md, раздел 19, п. 5). Пока — пояснение и настройки."""
 
-from app.gui.placeholder import PlaceholderTab
+from app.gui.tab_base import InfoTab
 
 
-class GeneticsTab(PlaceholderTab):
+class GeneticsTab(InfoTab):
     key = "genetics"

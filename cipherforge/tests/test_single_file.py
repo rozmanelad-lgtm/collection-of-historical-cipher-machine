@@ -32,6 +32,7 @@ def test_single_file_is_self_contained(single_file):
 def test_single_file_works_as_module(single_file, tmp_path):
     spec = importlib.util.spec_from_file_location("cipherforge_single", single_file)
     module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module          # как у обычного импорта (нужно dataclasses)
     spec.loader.exec_module(module)
     assert module.ROOT == single_file.parent
     assert module.USER_CONFIG_DIR == single_file.parent / "config"

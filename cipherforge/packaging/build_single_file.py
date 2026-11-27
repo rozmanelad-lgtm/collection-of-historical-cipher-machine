@@ -213,6 +213,23 @@ def imports_block(modules: list[Module]) -> str:
     return "\n".join(lines(True) + [""] + lines(False)) + "\n"
 
 
+PIP_NAMES = {"bidi": "python-bidi", "fontTools": "fonttools"}      # имя для pip, если отличается
+CHECK_IMPORT = {"PyQt6": "PyQt6.QtWidgets"}                          # что импортировать для проверки
+
+
+def third_party(modules: list[Module]) -> list[str]:
+    """Сторонние библиотеки, которые импортирует программа (верхнего уровня)."""
+    names = set()
+    for module in modules:
+        for node in module.hoisted:
+            if isinstance(node, ast.Import):
+                names |= {a.name.split(".")[0] for a in node.names}
+            else:
+                names.add(node.module.split(".")[0])
+    first = ["PyQt6"] if "PyQt6" in names else []
+    return first + sorted(n for n in names if n not in sys.stdlib_module_names and n != "PyQt6")
+
+
 def docstring_title(module: Module) -> str:
     doc = ast.get_docstring(module.tree) or ""
     return doc.strip().splitlines()[0] if doc.strip() else ""
@@ -247,7 +264,7 @@ def resources_block() -> str:
             text_items.append(f"    {key!r}: {literal(data.decode('utf-8'))},")
         except UnicodeDecodeError:
             encoded = base64.b64encode(data).decode("ascii")
-            chunks = "\n".join("        " + repr(encoded[i:i + 76]) for i in range(0, len(encoded), 76))
+            chunks = "\n".join("        " + repr(encoded[i:i + 4000]) for i in range(0, len(encoded), 4000))
             binary_items.append(f"    {key!r}: (\n{chunks}\n    ),")
     return "\n".join([
         "_TEXT_RESOURCES = {",
@@ -288,7 +305,7 @@ HEADER = '''#!/usr/bin/env python3
 """{name} (CipherForge) {version} — вся программа в одном файле.
 
 Запуск:
-    pip install PyQt6
+    pip install {pip_names}
     python cipherforge.py
 
 Превратить в .exe (Windows):
@@ -309,10 +326,15 @@ import sys
 
 if sys.version_info < (3, 10):
     sys.exit("Нужен Python 3.10 или новее, а запущен %d.%d." % sys.version_info[:2])
-try:   # проверяем заранее, чтобы ошибка была понятной
-    __import__("PyQt6.QtWidgets")
-except ImportError as _exc:
-    sys.exit(f"Не удалось загрузить PyQt6 ({{_exc}}).\\nУстановите его командой:  pip install PyQt6")
+_missing = []
+for _module in {check_modules!r}:   # проверяем заранее, чтобы ошибка была понятной
+    try:
+        __import__(_module)
+    except ImportError as _exc:
+        _missing.append(f"{{_module}} ({{_exc}})")
+if _missing:
+    sys.exit("Не хватает библиотек: " + "; ".join(_missing)
+             + "\\nУстановите их командой:  pip install {pip_names}")
 '''
 
 
@@ -332,7 +354,10 @@ def build(out: Path) -> Path:
     check_collisions(order)
 
     from app import APP_NAME, __version__   # имя и версия для шапки
-    parts = [HEADER.format(name=APP_NAME, version=__version__),
+    modules_needed = third_party(order)
+    parts = [HEADER.format(name=APP_NAME, version=__version__,
+                           pip_names=" ".join(PIP_NAMES.get(m, m) for m in modules_needed),
+                           check_modules=tuple(CHECK_IMPORT.get(m, m) for m in modules_needed)),
              section("Импорты всех модулей") + imports_block(order)]
     for module in order:
         title = f"{module.path.relative_to(ROOT).as_posix()}"

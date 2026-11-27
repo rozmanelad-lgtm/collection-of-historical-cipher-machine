@@ -7,6 +7,7 @@
     результаты, корпуса — лежат в ROOT.
 """
 
+import os
 import sys
 from pathlib import Path
 
@@ -46,6 +47,18 @@ LOGS_DIR = ROOT / "logs"
 RESULTS_DIR = ROOT / "results"
 DOCS_DIR = ROOT / "docs"
 LANGUAGES = ("en", "ru", "he")
+
+
+def configure_numba_cache() -> None:
+    """Кеш скомпилированного numba-кода — в cache/numba рядом с программой.
+
+    Важно для .exe: исходный файл там лежит во временной папке. Переменная
+    окружения передаётся и процессам-исполнителям."""
+    folder = str(CACHE_DIR / "numba")
+    os.environ.setdefault("NUMBA_CACHE_DIR", folder)
+    numba = sys.modules.get("numba")
+    if numba is not None:                 # numba уже загружена (однофайловая версия)
+        numba.config.CACHE_DIR = os.environ["NUMBA_CACHE_DIR"]
 
 
 def ensure_runtime_dirs() -> None:
