@@ -1,0 +1,23 @@
+{
+  "title": "Средне",
+  "description": "Значения по умолчанию: разумный баланс времени и качества. На трёх языках около 310 тыс. атак.",
+  "values": {
+    "ga.population": 100,
+    "ga.generations": 300,
+    "ladder.l1.attacks_per_run": 3,
+    "ladder.l1.sa_iterations": 10000,
+    "ladder.l1.sa_restarts": 2,
+    "ladder.l2.top_fraction": 0.1,
+    "ladder.l2.extra_attacks": 3,
+    "ladder.l3.max_finalists": 20,
+    "ladder.l3.text_lengths": [
+      100,
+      200,
+      400,
+      800,
+      1600
+    ],
+    "ladder.l3.repeats": 5,
+    "run.attack_budget": 310000
+  }
+}

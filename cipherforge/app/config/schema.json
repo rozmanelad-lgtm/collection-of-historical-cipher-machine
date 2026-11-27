@@ -1,0 +1,1398 @@
+{
+  "run.mode": {
+    "type": "choice",
+    "choices": [
+      "A",
+      "B"
+    ],
+    "level": "basic",
+    "tab": "start",
+    "group": "start.run"
+  },
+  "run.languages": {
+    "type": "multichoice",
+    "choices": [
+      "en",
+      "ru",
+      "he"
+    ],
+    "min_items": 1,
+    "level": "basic",
+    "tab": "start",
+    "group": "start.run"
+  },
+  "run.profile": {
+    "type": "string",
+    "min_length": 1,
+    "max_length": 64,
+    "level": "basic",
+    "tab": "start",
+    "group": "start.run"
+  },
+  "run.budget_mode": {
+    "type": "choice",
+    "choices": [
+      "runs",
+      "attacks"
+    ],
+    "level": "basic",
+    "tab": "start",
+    "group": "start.budget"
+  },
+  "run.attack_budget": {
+    "type": "int",
+    "min": 1000,
+    "max": 1000000000,
+    "level": "basic",
+    "tab": "start",
+    "group": "start.budget"
+  },
+  "run.warn_hours": {
+    "type": "float",
+    "min": 0.5,
+    "max": 10000,
+    "step": 0.5,
+    "level": "advanced",
+    "tab": "start",
+    "group": "start.budget"
+  },
+  "ui.font_size": {
+    "type": "int",
+    "min": 0,
+    "max": 32,
+    "level": "basic",
+    "tab": "start",
+    "group": "start.ui"
+  },
+  "ui.show_advanced": {
+    "type": "bool",
+    "level": "basic",
+    "tab": "start",
+    "group": "start.ui"
+  },
+  "mode_a.max_stages": {
+    "type": "int",
+    "min": 1,
+    "max": 8,
+    "level": "basic",
+    "tab": "methods",
+    "group": "methods.mode_a"
+  },
+  "mode_a.seed_with_benchmarks": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.mode_a"
+  },
+  "mode_a.order.last_stage_transposition": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.mode_a"
+  },
+  "mode_a.order.max_consecutive_transpositions": {
+    "type": "int",
+    "min": 0,
+    "max": 8,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.mode_a"
+  },
+  "mode_b.max_stages": {
+    "type": "int",
+    "min": 1,
+    "max": 12,
+    "level": "basic",
+    "tab": "methods",
+    "group": "methods.mode_b"
+  },
+  "mode_b.require_nonlinear_and_transposition": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.mode_b"
+  },
+  "mode_b.simplify_finalists": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.mode_b"
+  },
+  "mode_b.simplify_tolerance": {
+    "type": "float",
+    "min": 0,
+    "max": 0.5,
+    "step": 0.005,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.mode_b"
+  },
+  "genome.allow_digit_ciphertext": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.genome"
+  },
+  "grids.polybius_max_side": {
+    "type": "int",
+    "min": 2,
+    "max": 10,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.grids"
+  },
+  "grids.fractionation_max_side": {
+    "type": "int",
+    "min": 2,
+    "max": 9,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.grids"
+  },
+  "grids.override.en.polybius": {
+    "type": "optional_int_list",
+    "length": 2,
+    "min": 2,
+    "max": 10,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.grids"
+  },
+  "grids.override.en.trifid": {
+    "type": "optional_int_list",
+    "length": 3,
+    "min": 2,
+    "max": 9,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.grids"
+  },
+  "grids.override.en.checkerboard_blanks": {
+    "type": "optional_int",
+    "min": 1,
+    "max": 5,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.grids"
+  },
+  "grids.override.ru.polybius": {
+    "type": "optional_int_list",
+    "length": 2,
+    "min": 2,
+    "max": 10,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.grids"
+  },
+  "grids.override.ru.trifid": {
+    "type": "optional_int_list",
+    "length": 3,
+    "min": 2,
+    "max": 9,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.grids"
+  },
+  "grids.override.ru.checkerboard_blanks": {
+    "type": "optional_int",
+    "min": 1,
+    "max": 5,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.grids"
+  },
+  "grids.override.he.polybius": {
+    "type": "optional_int_list",
+    "length": 2,
+    "min": 2,
+    "max": 10,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.grids"
+  },
+  "grids.override.he.trifid": {
+    "type": "optional_int_list",
+    "length": 3,
+    "min": 2,
+    "max": 9,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.grids"
+  },
+  "grids.override.he.checkerboard_blanks": {
+    "type": "optional_int",
+    "min": 1,
+    "max": 5,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.grids"
+  },
+  "attacks.T1.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.list"
+  },
+  "attacks.T1.role": {
+    "type": "choice",
+    "choices": [
+      "training",
+      "reserve"
+    ],
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.list"
+  },
+  "attacks.T1.weight": {
+    "type": "float",
+    "min": 0,
+    "max": 100,
+    "step": 0.1,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.list"
+  },
+  "attacks.T2.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.list"
+  },
+  "attacks.T2.role": {
+    "type": "choice",
+    "choices": [
+      "training",
+      "reserve"
+    ],
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.list"
+  },
+  "attacks.T2.weight": {
+    "type": "float",
+    "min": 0,
+    "max": 100,
+    "step": 0.1,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.list"
+  },
+  "attacks.T3.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.list"
+  },
+  "attacks.T3.role": {
+    "type": "choice",
+    "choices": [
+      "training",
+      "reserve"
+    ],
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.list"
+  },
+  "attacks.T3.weight": {
+    "type": "float",
+    "min": 0,
+    "max": 100,
+    "step": 0.1,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.list"
+  },
+  "attacks.T4.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.list"
+  },
+  "attacks.T4.role": {
+    "type": "choice",
+    "choices": [
+      "training",
+      "reserve"
+    ],
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.list"
+  },
+  "attacks.T4.weight": {
+    "type": "float",
+    "min": 0,
+    "max": 100,
+    "step": 0.1,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.list"
+  },
+  "attacks.T5.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.list"
+  },
+  "attacks.T5.role": {
+    "type": "choice",
+    "choices": [
+      "training",
+      "reserve"
+    ],
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.list"
+  },
+  "attacks.T5.weight": {
+    "type": "float",
+    "min": 0,
+    "max": 100,
+    "step": 0.1,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.list"
+  },
+  "attacks.T6.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.list"
+  },
+  "attacks.T6.role": {
+    "type": "choice",
+    "choices": [
+      "training",
+      "reserve"
+    ],
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.list"
+  },
+  "attacks.T6.weight": {
+    "type": "float",
+    "min": 0,
+    "max": 100,
+    "step": 0.1,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.list"
+  },
+  "attacks.T7.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.list"
+  },
+  "attacks.T7.role": {
+    "type": "choice",
+    "choices": [
+      "training",
+      "reserve"
+    ],
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.list"
+  },
+  "attacks.T7.weight": {
+    "type": "float",
+    "min": 0,
+    "max": 100,
+    "step": 0.1,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.list"
+  },
+  "attacks.reserve_boost.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.list"
+  },
+  "attacks.reserve_boost.attacks": {
+    "type": "multichoice",
+    "choices": [
+      "T1",
+      "T2",
+      "T3",
+      "T4",
+      "T5",
+      "T6",
+      "T7"
+    ],
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.list"
+  },
+  "attacks.reserve_boost.multiplier": {
+    "type": "float",
+    "min": 1,
+    "max": 100,
+    "step": 0.5,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.list"
+  },
+  "attacks.broken_threshold": {
+    "type": "float",
+    "min": 0.1,
+    "max": 1.0,
+    "step": 0.05,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.common"
+  },
+  "attacks.sa_initial_accept": {
+    "type": "float",
+    "min": 0.05,
+    "max": 0.99,
+    "step": 0.05,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.common"
+  },
+  "attacks.T4.known_length": {
+    "type": "int",
+    "min": 1,
+    "max": 1000,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.params"
+  },
+  "attacks.T4.position_known": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.params"
+  },
+  "attacks.T5.messages": {
+    "type": "int",
+    "min": 2,
+    "max": 50,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.params"
+  },
+  "attacks.T7.max_keyspace_bits": {
+    "type": "int",
+    "min": 4,
+    "max": 40,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.params"
+  },
+  "checks.C1.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.checks"
+  },
+  "checks.C1.weight": {
+    "type": "float",
+    "min": 0,
+    "max": 1,
+    "step": 0.05,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.checks"
+  },
+  "checks.C2.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.checks"
+  },
+  "checks.C2.weight": {
+    "type": "float",
+    "min": 0,
+    "max": 1,
+    "step": 0.05,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.checks"
+  },
+  "checks.C3.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.checks"
+  },
+  "checks.C3.weight": {
+    "type": "float",
+    "min": 0,
+    "max": 1,
+    "step": 0.05,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.checks"
+  },
+  "checks.C4.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.checks"
+  },
+  "checks.C4.weight": {
+    "type": "float",
+    "min": 0,
+    "max": 1,
+    "step": 0.05,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.checks"
+  },
+  "checks.C5.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.checks"
+  },
+  "checks.C5.weight": {
+    "type": "float",
+    "min": 0,
+    "max": 1,
+    "step": 0.05,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.checks"
+  },
+  "checks.C6.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.checks"
+  },
+  "checks.C6.weight": {
+    "type": "float",
+    "min": 0,
+    "max": 1,
+    "step": 0.05,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.checks"
+  },
+  "checks.C2.max_period": {
+    "type": "int",
+    "min": 2,
+    "max": 200,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.checks"
+  },
+  "checks.C2.z_threshold": {
+    "type": "float",
+    "min": 1,
+    "max": 10,
+    "step": 0.1,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.checks"
+  },
+  "checks.C3.ngram": {
+    "type": "int",
+    "min": 2,
+    "max": 8,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.checks"
+  },
+  "checks.C4.steps": {
+    "type": "int_list",
+    "min": 1,
+    "max": 50,
+    "min_items": 1,
+    "max_items": 10,
+    "increasing": true,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.checks"
+  },
+  "checks.C6.full_bits": {
+    "type": "int",
+    "min": 16,
+    "max": 1024,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.checks"
+  },
+  "ladder.l1.attacks_per_run": {
+    "type": "int",
+    "min": 1,
+    "max": 20,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.l1"
+  },
+  "ladder.l1.text_length": {
+    "type": "int",
+    "min": 50,
+    "max": 10000,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.l1"
+  },
+  "ladder.l1.min_attack_share": {
+    "type": "float",
+    "min": 0,
+    "max": 0.5,
+    "step": 0.01,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.l1"
+  },
+  "ladder.l2.top_fraction": {
+    "type": "float",
+    "min": 0.01,
+    "max": 1,
+    "step": 0.01,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.l2"
+  },
+  "ladder.l2.extra_attacks": {
+    "type": "int",
+    "min": 0,
+    "max": 50,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.l2"
+  },
+  "ladder.l2.text_lengths": {
+    "type": "int_list",
+    "min": 50,
+    "max": 20000,
+    "min_items": 1,
+    "max_items": 10,
+    "increasing": true,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.l2"
+  },
+  "ladder.l3.max_finalists": {
+    "type": "int",
+    "min": 1,
+    "max": 500,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.l3"
+  },
+  "ladder.l3.text_lengths": {
+    "type": "int_list",
+    "min": 20,
+    "max": 100000,
+    "min_items": 1,
+    "max_items": 12,
+    "increasing": true,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.l3"
+  },
+  "ladder.l3.repeats": {
+    "type": "int",
+    "min": 1,
+    "max": 100,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.l3"
+  },
+  "ladder.l1.sa_iterations": {
+    "type": "int",
+    "min": 100,
+    "max": 100000000,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.l1"
+  },
+  "ladder.l1.sa_restarts": {
+    "type": "int",
+    "min": 1,
+    "max": 1000,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.l1"
+  },
+  "ladder.l1.known_param_sizes": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.l1"
+  },
+  "ladder.l2.sa_iterations": {
+    "type": "int",
+    "min": 100,
+    "max": 100000000,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.l2"
+  },
+  "ladder.l2.sa_restarts": {
+    "type": "int",
+    "min": 1,
+    "max": 1000,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.l2"
+  },
+  "ladder.l2.known_param_sizes": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.l2"
+  },
+  "ladder.l3.sa_iterations": {
+    "type": "int",
+    "min": 100,
+    "max": 100000000,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.l3"
+  },
+  "ladder.l3.sa_restarts": {
+    "type": "int",
+    "min": 1,
+    "max": 1000,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.l3"
+  },
+  "ladder.l3.known_param_sizes": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.l3"
+  },
+  "calibration.text_length": {
+    "type": "int",
+    "min": 50,
+    "max": 5000,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.calibration"
+  },
+  "calibration.min_accuracy": {
+    "type": "float",
+    "min": 0.5,
+    "max": 1.0,
+    "step": 0.01,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.calibration"
+  },
+  "calibration.vigenere_period": {
+    "type": "int",
+    "min": 2,
+    "max": 30,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.calibration"
+  },
+  "calibration.max_columnar_width": {
+    "type": "int",
+    "min": 2,
+    "max": 40,
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.calibration"
+  },
+  "fitness.objectives": {
+    "type": "choice",
+    "choices": [
+      "two",
+      "one",
+      "three"
+    ],
+    "level": "advanced",
+    "tab": "scoring",
+    "group": "scoring.objectives"
+  },
+  "fitness.single.alpha": {
+    "type": "float",
+    "min": 0,
+    "max": 10,
+    "step": 0.05,
+    "level": "advanced",
+    "tab": "scoring",
+    "group": "scoring.objectives"
+  },
+  "fitness.single.beta": {
+    "type": "float",
+    "min": 0,
+    "max": 10,
+    "step": 0.05,
+    "level": "advanced",
+    "tab": "scoring",
+    "group": "scoring.objectives"
+  },
+  "fitness.attack_aggregate": {
+    "type": "choice",
+    "choices": [
+      "mean",
+      "max"
+    ],
+    "level": "advanced",
+    "tab": "scoring",
+    "group": "scoring.strength"
+  },
+  "fitness.language_aggregate": {
+    "type": "choice",
+    "choices": [
+      "min",
+      "mean"
+    ],
+    "level": "advanced",
+    "tab": "scoring",
+    "group": "scoring.strength"
+  },
+  "fitness.w_att": {
+    "type": "float",
+    "min": 0,
+    "max": 1,
+    "step": 0.05,
+    "level": "advanced",
+    "tab": "scoring",
+    "group": "scoring.strength"
+  },
+  "fitness.w_chk": {
+    "type": "float",
+    "min": 0,
+    "max": 1,
+    "step": 0.05,
+    "level": "advanced",
+    "tab": "scoring",
+    "group": "scoring.strength"
+  },
+  "fitness.kappa": {
+    "type": "float",
+    "min": 0,
+    "max": 1,
+    "step": 0.01,
+    "level": "advanced",
+    "tab": "scoring",
+    "group": "scoring.strength"
+  },
+  "cost.seconds_per_op": {
+    "type": "float",
+    "min": 0.5,
+    "max": 60,
+    "step": 0.5,
+    "level": "basic",
+    "tab": "scoring",
+    "group": "scoring.cost"
+  },
+  "cost.reference_length": {
+    "type": "int",
+    "min": 20,
+    "max": 5000,
+    "level": "advanced",
+    "tab": "scoring",
+    "group": "scoring.cost"
+  },
+  "cost.error_trials": {
+    "type": "int",
+    "min": 1,
+    "max": 1000,
+    "level": "advanced",
+    "tab": "scoring",
+    "group": "scoring.cost"
+  },
+  "cost.lambda": {
+    "type": "float",
+    "min": 0,
+    "max": 10,
+    "step": 0.1,
+    "level": "advanced",
+    "tab": "scoring",
+    "group": "scoring.cost"
+  },
+  "constraints.max_ops_per_letter": {
+    "type": "float",
+    "min": 1,
+    "max": 200,
+    "step": 0.5,
+    "level": "advanced",
+    "tab": "scoring",
+    "group": "scoring.constraints"
+  },
+  "constraints.max_prep_ops": {
+    "type": "int",
+    "min": 0,
+    "max": 100000,
+    "level": "advanced",
+    "tab": "scoring",
+    "group": "scoring.constraints"
+  },
+  "constraints.max_length_growth": {
+    "type": "float",
+    "min": 1,
+    "max": 10,
+    "step": 0.1,
+    "level": "advanced",
+    "tab": "scoring",
+    "group": "scoring.constraints"
+  },
+  "keys.max_material_chars": {
+    "type": "int",
+    "min": 1,
+    "max": 500,
+    "level": "advanced",
+    "tab": "scoring",
+    "group": "scoring.keys"
+  },
+  "keys.min_keyspace_bits": {
+    "type": "int",
+    "min": 8,
+    "max": 512,
+    "level": "advanced",
+    "tab": "scoring",
+    "group": "scoring.keys"
+  },
+  "keys.keyspace_mode": {
+    "type": "choice",
+    "choices": [
+      "hard",
+      "soft"
+    ],
+    "level": "advanced",
+    "tab": "scoring",
+    "group": "scoring.keys"
+  },
+  "keys.derive_subkeys": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "scoring",
+    "group": "scoring.keys"
+  },
+  "ga.population": {
+    "type": "int",
+    "min": 4,
+    "max": 10000,
+    "multiple_of": 4,
+    "level": "basic",
+    "tab": "genetics",
+    "group": "genetics.main"
+  },
+  "ga.generations": {
+    "type": "int",
+    "min": 1,
+    "max": 1000000,
+    "level": "basic",
+    "tab": "genetics",
+    "group": "genetics.main"
+  },
+  "ga.seed": {
+    "type": "optional_int",
+    "min": 0,
+    "max": 4294967295,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.main"
+  },
+  "ga.restarts": {
+    "type": "int",
+    "min": 1,
+    "max": 100,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.main"
+  },
+  "ga.init_min_stages": {
+    "type": "int",
+    "min": 1,
+    "max": 12,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.main"
+  },
+  "ga.init_max_stages": {
+    "type": "int",
+    "min": 0,
+    "max": 12,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.main"
+  },
+  "ga.crossover_prob": {
+    "type": "float",
+    "min": 0,
+    "max": 1,
+    "step": 0.05,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.operators"
+  },
+  "ga.crossover_type": {
+    "type": "choice",
+    "choices": [
+      "one_point",
+      "two_point"
+    ],
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.operators"
+  },
+  "ga.mutation_prob": {
+    "type": "float",
+    "min": 0,
+    "max": 1,
+    "step": 0.05,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.operators"
+  },
+  "ga.mutations_per_individual": {
+    "type": "int",
+    "min": 1,
+    "max": 10,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.operators"
+  },
+  "ga.mutation_weights.change_param": {
+    "type": "float",
+    "min": 0,
+    "max": 10,
+    "step": 0.05,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.operators"
+  },
+  "ga.mutation_weights.replace_stage": {
+    "type": "float",
+    "min": 0,
+    "max": 10,
+    "step": 0.05,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.operators"
+  },
+  "ga.mutation_weights.insert_stage": {
+    "type": "float",
+    "min": 0,
+    "max": 10,
+    "step": 0.05,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.operators"
+  },
+  "ga.mutation_weights.delete_stage": {
+    "type": "float",
+    "min": 0,
+    "max": 10,
+    "step": 0.05,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.operators"
+  },
+  "ga.mutation_weights.swap_stages": {
+    "type": "float",
+    "min": 0,
+    "max": 10,
+    "step": 0.05,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.operators"
+  },
+  "ga.mutation_weights.keyword_length": {
+    "type": "float",
+    "min": 0,
+    "max": 10,
+    "step": 0.05,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.operators"
+  },
+  "ga.adaptive_mutation": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.operators"
+  },
+  "ga.adaptive_mutation_max": {
+    "type": "float",
+    "min": 0,
+    "max": 1,
+    "step": 0.05,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.operators"
+  },
+  "ga.adaptive_after": {
+    "type": "int",
+    "min": 1,
+    "max": 1000,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.operators"
+  },
+  "ga.selection": {
+    "type": "choice",
+    "choices": [
+      "nsga2",
+      "spea2",
+      "nsga3"
+    ],
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.selection"
+  },
+  "ga.nsga3_divisions": {
+    "type": "int",
+    "min": 2,
+    "max": 100,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.selection"
+  },
+  "ga.parent_selection": {
+    "type": "choice",
+    "choices": [
+      "tournament_dcd",
+      "tournament",
+      "random"
+    ],
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.selection"
+  },
+  "ga.tournament_size": {
+    "type": "int",
+    "min": 2,
+    "max": 20,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.selection"
+  },
+  "ga.elite_count": {
+    "type": "int",
+    "min": 0,
+    "max": 100,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.selection"
+  },
+  "ga.replacement": {
+    "type": "choice",
+    "choices": [
+      "mu_plus_lambda",
+      "mu_comma_lambda"
+    ],
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.selection"
+  },
+  "ga.offspring_ratio": {
+    "type": "float",
+    "min": 0.25,
+    "max": 10,
+    "step": 0.25,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.selection"
+  },
+  "ga.immigrants_fraction": {
+    "type": "float",
+    "min": 0,
+    "max": 0.5,
+    "step": 0.01,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.diversity"
+  },
+  "ga.dedupe_population": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.diversity"
+  },
+  "ga.islands": {
+    "type": "int",
+    "min": 1,
+    "max": 64,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.diversity"
+  },
+  "ga.migration_interval": {
+    "type": "int",
+    "min": 1,
+    "max": 1000,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.diversity"
+  },
+  "ga.migration_size": {
+    "type": "int",
+    "min": 1,
+    "max": 100,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.diversity"
+  },
+  "ga.stagnation_generations": {
+    "type": "int",
+    "min": 0,
+    "max": 100000,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.stop"
+  },
+  "ga.stagnation_epsilon": {
+    "type": "float",
+    "min": 0,
+    "max": 1,
+    "step": 0.001,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.stop"
+  },
+  "ga.max_hours": {
+    "type": "float",
+    "min": 0,
+    "max": 10000,
+    "step": 0.5,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.stop"
+  },
+  "perf.processes": {
+    "type": "int",
+    "min": 0,
+    "max": 256,
+    "level": "basic",
+    "tab": "genetics",
+    "group": "genetics.perf"
+  },
+  "perf.checkpoint_every": {
+    "type": "int",
+    "min": 1,
+    "max": 10000,
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.perf"
+  },
+  "perf.auto_speed_calibration": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "genetics",
+    "group": "genetics.perf"
+  },
+  "text.ru_keep_yo": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "corpora",
+    "group": "corpora.text"
+  },
+  "text.ru_hard_to_soft": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "corpora",
+    "group": "corpora.text"
+  },
+  "text.space_as_symbol": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "corpora",
+    "group": "corpora.text"
+  },
+  "text.digits": {
+    "type": "choice",
+    "choices": [
+      "remove",
+      "keep"
+    ],
+    "level": "advanced",
+    "tab": "corpora",
+    "group": "corpora.text"
+  },
+  "corpus.min_letters": {
+    "type": "int",
+    "min": 10000,
+    "max": 10000000000,
+    "level": "advanced",
+    "tab": "corpora",
+    "group": "corpora.corpus"
+  },
+  "corpus.recommended_letters": {
+    "type": "int",
+    "min": 10000,
+    "max": 10000000000,
+    "level": "advanced",
+    "tab": "corpora",
+    "group": "corpora.corpus"
+  },
+  "corpus.heldout_fraction": {
+    "type": "float",
+    "min": 0.01,
+    "max": 0.5,
+    "step": 0.01,
+    "level": "advanced",
+    "tab": "corpora",
+    "group": "corpora.corpus"
+  },
+  "corpus.sources": {
+    "type": "source_list",
+    "level": "advanced",
+    "tab": "corpora",
+    "group": "corpora.corpus"
+  },
+  "lm.attack_ngram": {
+    "type": "int",
+    "min": 2,
+    "max": 5,
+    "level": "advanced",
+    "tab": "corpora",
+    "group": "corpora.lm"
+  },
+  "lm.smoothing_k": {
+    "type": "float",
+    "min": 0.001,
+    "max": 10,
+    "step": 0.05,
+    "level": "advanced",
+    "tab": "corpora",
+    "group": "corpora.lm"
+  },
+  "report.language": {
+    "type": "choice",
+    "choices": [
+      "ru",
+      "en",
+      "he"
+    ],
+    "level": "basic",
+    "tab": "results",
+    "group": "results.report"
+  },
+  "report.examples_other_languages": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "results",
+    "group": "results.report"
+  },
+  "report.line_width": {
+    "type": "int",
+    "min": 40,
+    "max": 200,
+    "level": "advanced",
+    "tab": "results",
+    "group": "results.report"
+  },
+  "report.example_indent": {
+    "type": "int",
+    "min": 0,
+    "max": 16,
+    "level": "advanced",
+    "tab": "results",
+    "group": "results.report"
+  },
+  "report.time_lengths": {
+    "type": "int_list",
+    "min": 10,
+    "max": 100000,
+    "min_items": 1,
+    "max_items": 10,
+    "increasing": true,
+    "level": "advanced",
+    "tab": "results",
+    "group": "results.report"
+  }
+}

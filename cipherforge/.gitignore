@@ -1,0 +1,15 @@
+# Создаётся программой при работе
+.venv/
+cache/
+logs/
+results/
+.install.lock
+app/config/settings.json
+app/config/profiles/custom/
+# Корпуса текстов большие и у каждого свои
+corpus/*/*
+!corpus/*/.gitkeep
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/

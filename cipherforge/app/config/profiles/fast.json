@@ -1,0 +1,21 @@
+{
+  "title": "Быстро",
+  "description": "Пробный прогон: проверить, что всё работает. На трёх языках около 18 тыс. атак.",
+  "values": {
+    "ga.population": 40,
+    "ga.generations": 60,
+    "ladder.l1.attacks_per_run": 2,
+    "ladder.l1.sa_iterations": 5000,
+    "ladder.l1.sa_restarts": 1,
+    "ladder.l2.top_fraction": 0.1,
+    "ladder.l2.extra_attacks": 2,
+    "ladder.l3.max_finalists": 10,
+    "ladder.l3.text_lengths": [
+      150,
+      300,
+      600
+    ],
+    "ladder.l3.repeats": 3,
+    "run.attack_budget": 18000
+  }
+}

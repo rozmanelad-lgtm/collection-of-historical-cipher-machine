@@ -1,0 +1,24 @@
+{
+  "title": "Тщательно",
+  "description": "Долгий подробный поиск. На трёх языках около 2,3 млн атак.",
+  "values": {
+    "ga.population": 200,
+    "ga.generations": 1000,
+    "ladder.l1.attacks_per_run": 3,
+    "ladder.l1.sa_iterations": 20000,
+    "ladder.l1.sa_restarts": 3,
+    "ladder.l2.top_fraction": 0.15,
+    "ladder.l2.extra_attacks": 5,
+    "ladder.l3.max_finalists": 30,
+    "ladder.l3.text_lengths": [
+      100,
+      200,
+      400,
+      800,
+      1600,
+      3200
+    ],
+    "ladder.l3.repeats": 10,
+    "run.attack_budget": 2300000
+  }
+}

@@ -1,0 +1,282 @@
+{
+  "run": {
+    "mode": "A",
+    "languages": [
+      "en",
+      "ru",
+      "he"
+    ],
+    "profile": "medium",
+    "budget_mode": "runs",
+    "attack_budget": 310000,
+    "warn_hours": 24.0
+  },
+  "ui": {
+    "font_size": 0,
+    "show_advanced": false
+  },
+  "mode_a": {
+    "max_stages": 4,
+    "seed_with_benchmarks": true,
+    "order": {
+      "last_stage_transposition": false,
+      "max_consecutive_transpositions": 0
+    }
+  },
+  "mode_b": {
+    "max_stages": 6,
+    "require_nonlinear_and_transposition": false,
+    "simplify_finalists": true,
+    "simplify_tolerance": 0.02
+  },
+  "genome": {
+    "allow_digit_ciphertext": true
+  },
+  "grids": {
+    "polybius_max_side": 9,
+    "fractionation_max_side": 4,
+    "override": {
+      "en": {
+        "polybius": null,
+        "trifid": null,
+        "checkerboard_blanks": null
+      },
+      "ru": {
+        "polybius": null,
+        "trifid": null,
+        "checkerboard_blanks": null
+      },
+      "he": {
+        "polybius": null,
+        "trifid": null,
+        "checkerboard_blanks": null
+      }
+    }
+  },
+  "attacks": {
+    "T1": {
+      "enabled": true,
+      "role": "training",
+      "weight": 1.0
+    },
+    "T2": {
+      "enabled": true,
+      "role": "training",
+      "weight": 1.0
+    },
+    "T3": {
+      "enabled": true,
+      "role": "reserve",
+      "weight": 1.0
+    },
+    "T4": {
+      "enabled": true,
+      "role": "training",
+      "weight": 1.0,
+      "known_length": 20,
+      "position_known": true
+    },
+    "T5": {
+      "enabled": true,
+      "role": "training",
+      "weight": 1.0,
+      "messages": 3
+    },
+    "T6": {
+      "enabled": true,
+      "role": "training",
+      "weight": 1.0
+    },
+    "T7": {
+      "enabled": true,
+      "role": "training",
+      "weight": 1.0,
+      "max_keyspace_bits": 22
+    },
+    "reserve_boost": {
+      "enabled": true,
+      "attacks": [
+        "T2",
+        "T4"
+      ],
+      "multiplier": 5.0
+    },
+    "broken_threshold": 0.8,
+    "sa_initial_accept": 0.8
+  },
+  "checks": {
+    "C1": {
+      "enabled": true,
+      "weight": 0.2
+    },
+    "C2": {
+      "enabled": true,
+      "weight": 0.2,
+      "max_period": 30,
+      "z_threshold": 3.0
+    },
+    "C3": {
+      "enabled": true,
+      "weight": 0.15,
+      "ngram": 3
+    },
+    "C4": {
+      "enabled": true,
+      "weight": 0.3,
+      "steps": [
+        1,
+        2,
+        4
+      ]
+    },
+    "C5": {
+      "enabled": true,
+      "weight": 0.05
+    },
+    "C6": {
+      "enabled": true,
+      "weight": 0.1,
+      "full_bits": 128
+    }
+  },
+  "ladder": {
+    "l1": {
+      "attacks_per_run": 3,
+      "text_length": 300,
+      "min_attack_share": 0.05,
+      "sa_iterations": 10000,
+      "sa_restarts": 2,
+      "known_param_sizes": true
+    },
+    "l2": {
+      "top_fraction": 0.1,
+      "extra_attacks": 3,
+      "text_lengths": [
+        300,
+        600
+      ],
+      "sa_iterations": 30000,
+      "sa_restarts": 3,
+      "known_param_sizes": true
+    },
+    "l3": {
+      "max_finalists": 20,
+      "text_lengths": [
+        100,
+        200,
+        400,
+        800,
+        1600
+      ],
+      "repeats": 5,
+      "sa_iterations": 100000,
+      "sa_restarts": 5,
+      "known_param_sizes": true
+    }
+  },
+  "calibration": {
+    "text_length": 300,
+    "min_accuracy": 0.9,
+    "vigenere_period": 5,
+    "max_columnar_width": 10
+  },
+  "fitness": {
+    "objectives": "two",
+    "single": {
+      "alpha": 0.3,
+      "beta": 0.2
+    },
+    "attack_aggregate": "mean",
+    "language_aggregate": "min",
+    "w_att": 0.8,
+    "w_chk": 0.2,
+    "kappa": 0.1
+  },
+  "cost": {
+    "seconds_per_op": 4.0,
+    "reference_length": 200,
+    "error_trials": 20,
+    "lambda": 1.0
+  },
+  "constraints": {
+    "max_ops_per_letter": 20.0,
+    "max_prep_ops": 400,
+    "max_length_growth": 3.0
+  },
+  "keys": {
+    "max_material_chars": 40,
+    "min_keyspace_bits": 80,
+    "keyspace_mode": "hard",
+    "derive_subkeys": false
+  },
+  "ga": {
+    "population": 100,
+    "generations": 300,
+    "seed": null,
+    "restarts": 1,
+    "init_min_stages": 1,
+    "init_max_stages": 0,
+    "crossover_prob": 0.7,
+    "crossover_type": "one_point",
+    "mutation_prob": 0.3,
+    "mutations_per_individual": 1,
+    "mutation_weights": {
+      "change_param": 0.35,
+      "replace_stage": 0.2,
+      "insert_stage": 0.15,
+      "delete_stage": 0.15,
+      "swap_stages": 0.1,
+      "keyword_length": 0.05
+    },
+    "adaptive_mutation": false,
+    "adaptive_mutation_max": 0.6,
+    "adaptive_after": 10,
+    "selection": "nsga2",
+    "nsga3_divisions": 12,
+    "parent_selection": "tournament_dcd",
+    "tournament_size": 3,
+    "elite_count": 2,
+    "replacement": "mu_plus_lambda",
+    "offspring_ratio": 1.0,
+    "immigrants_fraction": 0.0,
+    "dedupe_population": false,
+    "islands": 1,
+    "migration_interval": 10,
+    "migration_size": 2,
+    "stagnation_generations": 30,
+    "stagnation_epsilon": 0.0,
+    "max_hours": 0.0
+  },
+  "perf": {
+    "processes": 0,
+    "checkpoint_every": 5,
+    "auto_speed_calibration": true
+  },
+  "text": {
+    "ru_keep_yo": false,
+    "ru_hard_to_soft": false,
+    "space_as_symbol": false,
+    "digits": "remove"
+  },
+  "corpus": {
+    "min_letters": 2000000,
+    "recommended_letters": 10000000,
+    "heldout_fraction": 0.1,
+    "sources": []
+  },
+  "lm": {
+    "attack_ngram": 4,
+    "smoothing_k": 0.5
+  },
+  "report": {
+    "language": "ru",
+    "examples_other_languages": true,
+    "line_width": 78,
+    "example_indent": 4,
+    "time_lengths": [
+      100,
+      200,
+      500
+    ]
+  }
+}

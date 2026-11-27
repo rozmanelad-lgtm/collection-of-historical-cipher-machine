@@ -1,0 +1,26 @@
+# Основные библиотеки «ШифроКузни» с точными версиями.
+# Это исходный список. Полный список со всеми зависимостями (requirements.txt)
+# собирается из него командой:
+#   uv pip compile requirements.in --universal --python-version 3.10 --no-header --no-annotate -o requirements.txt
+#
+# Python 3.10–3.13: проверенный набор (numpy 2.2, numba 0.62).
+# Python 3.14 и новее: у старых numpy/numba нет готовых сборок, поэтому новые версии.
+# Python 3.15: ещё и новые matplotlib, pillow и fonttools.
+# На Mac с процессором Intel numba есть только до Python 3.13 (это проверяет start.py).
+
+numpy==2.2.6 ; python_version < "3.14"
+numpy==2.5.5 ; python_version >= "3.14"
+numba==0.62.1 ; python_version < "3.14"
+numba==0.68.1 ; python_version >= "3.14" and (sys_platform != "darwin" or platform_machine != "x86_64")
+matplotlib==3.10.9 ; python_version < "3.15"
+matplotlib==3.11.2 ; python_version >= "3.15"
+pillow==12.3.0 ; python_version < "3.15"
+pillow==13.0.0 ; python_version >= "3.15"
+fonttools==4.65.0 ; python_version < "3.15"
+fonttools==4.69.1 ; python_version >= "3.15"
+deap==1.4.4
+reportlab==5.1.0
+python-bidi==0.6.12
+PyQt6==6.11.0
+PyQt6-Qt6==6.11.2
+pytest==9.2.0
