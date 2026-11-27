@@ -54,7 +54,9 @@ def test_process_task_reports_errors(qapp):
     assert "так задумано" in errors[0]
 
 
-def test_calibration_and_speed_tables(qapp, tmp_path):
+def test_calibration_and_speed_tables(qapp, tmp_path, monkeypatch):
+    from app import paths
+    monkeypatch.setattr(paths, "RESULTS_DIR", tmp_path / "results")    # не трогать настоящую папку
     window = MainWindow(Settings.load(user_dir=tmp_path))
     panel = window.pages[0].calibration
     attack = {"attack": "T2", "lang": "en", "applicable": True, "accuracy": 1.0, "seconds": 0.1,
@@ -68,6 +70,7 @@ def test_calibration_and_speed_tables(qapp, tmp_path):
               "control": [{"lang": "en", "baseline": 0.065, "accuracy": 0.05, "attack": "T2", "passed": True,
                            "attacks": [dict(attack, accuracy=0.05)]}]}
     panel.show_calibration(report)
+    assert (tmp_path / "results" / "calibration_last.json").exists()
     assert panel.table.rowCount() == 2 and panel.table.columnCount() == 6
     assert panel.table.item(0, 3).text() == "—" and "пройдена" in panel.status.text()
     panel.show_speed({"seconds_per_attack": 0.06, "ms_per_10k_iterations": 30.0, "attacks_per_second": 50.0,
