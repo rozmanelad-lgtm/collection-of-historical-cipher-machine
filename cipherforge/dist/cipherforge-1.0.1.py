@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-r"""ШифроКузня (CipherForge) 1.0.0 — вся программа в одном файле.
+r"""ШифроКузня (CipherForge) 1.0.1 — вся программа в одном файле.
 
 Запуск: двойной щелчок по файлу или команда
-    python cipherforge-1.0.0.py
+    python cipherforge-1.0.1.py
 При первом запуске программа сама ставит нужные библиотеки в папку .venv рядом
 с этим файлом (нужен интернет, скачивается около 200 МБ, несколько минут); ход
 установки виден в окне. Дальше окно программы открывается сразу, без интернета.
@@ -13,7 +13,7 @@ r"""ШифроКузня (CipherForge) 1.0.0 — вся программа в о
 Превратить в .exe (Windows) — после первого запуска, интерпретатором из .venv
 (в нём уже есть все библиотеки):
     .venv\Scripts\python -m pip install pyinstaller
-    .venv\Scripts\python -m PyInstaller --onefile --windowed --name CipherForge-1.0.0 --icon cipherforge.ico cipherforge-1.0.0.py
+    .venv\Scripts\python -m PyInstaller --onefile --windowed --name CipherForge-1.0.1 --icon cipherforge.ico cipherforge-1.0.1.py
 
 Файлы пользователя (config/settings.json, журналы, результаты, корпуса) программа
 создаёт рядом с этим файлом, а у .exe — рядом с .exe. Если туда писать нельзя
@@ -672,7 +672,7 @@ def _report_missing(missing):
     text = "Не хватает библиотек: " + "; ".join(missing)
     if getattr(sys, "frozen", False):
         text += ("\n\nВ .exe не попали нужные библиотеки. Соберите .exe интерпретатором из папки "
-                 ".venv: сначала один раз запустите файл cipherforge-1.0.0.py (он поставит библиотеки), "
+                 ".venv: сначала один раз запустите файл cipherforge-1.0.1.py (он поставит библиотеки), "
                  "затем выполните команды из его начала.")
         if os.name == "nt":
             try:
@@ -746,7 +746,7 @@ from numba import njit
 
 APP_NAME = "ШифроКузня"
 APP_NAME_EN = "CipherForge"
-__version__ = "1.0.0"   # у каждой сборки свой номер (до 1.0 было 0.<этап>.<сборка>)
+__version__ = "1.0.1"   # у каждой сборки свой номер (до 1.0 было 0.<этап>.<сборка>)
 
 
 # ============================================================================
@@ -9662,11 +9662,12 @@ def worker_count(settings) -> int:
 
 
 def measure_speed(settings, languages=None, rng=None, repeats: int = 3, progress=None) -> dict:
-    """Скорость атаки T2 уровня 1 на 300 буквах (ADFGVX-подобный эталон) и
-    ожидаемое время прогона с текущими настройками."""
+    """Скорость атаки T2 уровня 1 на 300 буквах и ожидаемое время прогона с текущими
+    настройками. Замер — на VIC-подобном эталоне из четырёх этапов: такие цепочки
+    типичны для финалистов, а на коротких цепочках время сильно занижается."""
     rng = rng or np.random.default_rng()
     languages = list(settings["run.languages"] if languages is None else languages)
-    genome = BENCHMARKS["adfgvx"][1]
+    genome = BENCHMARKS["vic"][1]
     length = settings["ladder.l1.text_length"]
     iterations, restarts = sa_params(settings, 1)
     times = []

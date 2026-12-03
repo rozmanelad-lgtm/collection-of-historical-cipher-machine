@@ -28,7 +28,7 @@
 ## Один файл и .exe
 
 Всю программу можно получить одним файлом `cipherforge-<версия>.py`, например
-`cipherforge-1.0.0.py` (собирается командой
+`cipherforge-1.0.1.py` (собирается командой
 `.venv/bin/python packaging/build_single_file.py`, появляется в папке `dist`).
 У каждой сборки свой номер версии в имени файла.
 
@@ -42,7 +42,7 @@
 
 ```
 .venv\Scripts\python -m pip install pyinstaller
-.venv\Scripts\python -m PyInstaller --onefile --windowed --name CipherForge-1.0.0 --icon cipherforge.ico cipherforge-1.0.0.py
+.venv\Scripts\python -m PyInstaller --onefile --windowed --name CipherForge-1.0.1 --icon cipherforge.ico cipherforge-1.0.1.py
 ```
 
 Настройки, журналы и результаты программа хранит рядом с файлом (или рядом

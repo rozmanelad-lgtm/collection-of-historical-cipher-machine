@@ -124,11 +124,12 @@ def worker_count(settings) -> int:
 
 
 def measure_speed(settings, languages=None, rng=None, repeats: int = 3, progress=None) -> dict:
-    """Скорость атаки T2 уровня 1 на 300 буквах (ADFGVX-подобный эталон) и
-    ожидаемое время прогона с текущими настройками."""
+    """Скорость атаки T2 уровня 1 на 300 буквах и ожидаемое время прогона с текущими
+    настройками. Замер — на VIC-подобном эталоне из четырёх этапов: такие цепочки
+    типичны для финалистов, а на коротких цепочках время сильно занижается."""
     rng = rng or np.random.default_rng()
     languages = list(settings["run.languages"] if languages is None else languages)
-    genome = BENCHMARKS["adfgvx"][1]
+    genome = BENCHMARKS["vic"][1]
     length = settings["ladder.l1.text_length"]
     iterations, restarts = sa_params(settings, 1)
     times = []
