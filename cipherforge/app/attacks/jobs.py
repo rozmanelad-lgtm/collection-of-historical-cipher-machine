@@ -41,7 +41,7 @@ def cipher_attack_job(user_dir: str, values: dict, chain: str, lang: str, level:
     settings = settings_from(user_dir, values)
     rng = np.random.default_rng(seed)
     data = lang_data(lang, settings)
-    genome = Genome.parse("A:" + chain)
+    genome = Genome.parse(chain if ":" in chain else "A:" + chain)
     plan = [(code, 1.0) for code in training_attacks(settings)]
     if with_reserve:
         plan += reserve_attacks(settings)

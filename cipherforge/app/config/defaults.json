@@ -67,13 +67,52 @@
       }
     },
     "required_ops": [],
-    "forbidden_ops": []
+    "forbidden_ops": [],
+    "template": ""
   },
   "mode_b": {
     "max_stages": 6,
     "require_nonlinear_and_transposition": false,
     "simplify_finalists": true,
-    "simplify_tolerance": 0.02
+    "simplify_tolerance": 0.02,
+    "atoms": {
+      "B1": {
+        "enabled": true
+      },
+      "B2": {
+        "enabled": true
+      },
+      "B3": {
+        "enabled": true
+      },
+      "B4": {
+        "enabled": true
+      },
+      "B5": {
+        "enabled": true
+      },
+      "B6": {
+        "enabled": true
+      },
+      "B7": {
+        "enabled": true
+      },
+      "B8": {
+        "enabled": true
+      },
+      "B9": {
+        "enabled": true
+      },
+      "B10": {
+        "enabled": true
+      },
+      "B11": {
+        "enabled": true
+      },
+      "B12": {
+        "enabled": true
+      }
+    }
   },
   "genome": {
     "allow_digit_ciphertext": true
@@ -218,7 +257,8 @@
       "repeats": 5,
       "sa_iterations": 100000,
       "sa_restarts": 5,
-      "known_param_sizes": true
+      "known_param_sizes": true,
+      "per_language_finalists": 3
     }
   },
   "calibration": {

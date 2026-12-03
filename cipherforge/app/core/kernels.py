@@ -30,6 +30,8 @@ from app.core.keys import chain_addition
 
 OP_SUBST, OP_VIG, OP_AUTOKEY, OP_HOMO, OP_POLY, OP_CB, OP_FRAC = 1, 2, 3, 4, 5, 6, 7
 OP_GAMMA, OP_COLUMNAR, OP_DISRUPTED, OP_ROUTE, OP_RAIL, OP_MYSZ, OP_INDICATOR = 8, 9, 10, 11, 12, 13, 14
+# Атомы режима B (SPEC.md, раздел 10); TABLE, VARCODE, INTERLEAVE, EXPAND используют ядра выше.
+OP_ADD, OP_SPLIT, OP_MERGE, OP_GRID, OP_BLOCK, OP_REVERSE, OP_SWAP, OP_NULLS = 15, 16, 17, 18, 19, 20, 21, 22
 P_MAX = 8
 ROUTES = 4      # 0 спираль, 1 змейка по столбцам, 2 диагонали, 3 змейка по строкам
 
@@ -502,6 +504,14 @@ def myszkowski_perm(n, labels):
 
 @njit(cache=True)
 def _transposition_perm(op, p, key, n):
+    if op == OP_GRID:
+        return grid_perm(n, p[0], p[1], p[2], key)
+    if op == OP_BLOCK:
+        return block_perm(n, key)
+    if op == OP_REVERSE:
+        return reverse_perm(n, max(1, p[0]))
+    if op == OP_SWAP:
+        return swap_perm(n, key)
     if op == OP_COLUMNAR:
         return columnar_perm(n, key)
     if op == OP_DISRUPTED:
@@ -522,6 +532,230 @@ def _permute(x, perm, decrypt):
     else:
         for t in range(x.shape[0]):
             out[t] = x[perm[t]]
+    return out
+
+
+# ------------------------------------------------------------------ атомы режима B
+
+@njit(cache=True)
+def _add(x, key, m, variant, source, lag_a, lag_b, decrypt):
+    """ADD: c = p ⊕ k по модулю m; ⊕: 0 «+», 1 «k − p», 2 «−». Источник k: 0 — повтор ключевого
+    слова, 1 — автоключ по открытому тексту, 2 — автоключ по шифртексту, 3 — поток цепного
+    сложения из затравки, 4 — счётчик a·i + b."""
+    n = x.shape[0]
+    out = np.empty(n, np.int32)
+    length = key.shape[0]
+    stream = chain_addition(key, n, m, lag_a, lag_b) if source == 3 else np.zeros(1, np.int32)
+    for i in range(n):
+        if source == 0:
+            k = key[i % length]
+        elif source == 1:
+            k = key[i] if i < length else (out[i - length] if decrypt else x[i - length])
+        elif source == 2:
+            k = key[i] if i < length else (x[i - length] if decrypt else out[i - length])
+        elif source == 3:
+            k = stream[i]
+        else:
+            k = (key[0] * i + key[1]) % m
+        v = x[i]
+        if v < 0 or v >= m or k < 0 or k >= m:
+            out[i] = -1
+            continue
+        if decrypt:
+            if variant == 0:
+                out[i] = (v - k) % m
+            elif variant == 1:
+                out[i] = (k - v) % m
+            else:
+                out[i] = (v + k) % m
+        else:
+            if variant == 0:
+                out[i] = (v + k) % m
+            elif variant == 1:
+                out[i] = (k - v) % m
+            else:
+                out[i] = (v - k) % m
+    return out
+
+
+@njit(cache=True)
+def _split_enc(x, pos, m, side):
+    """SPLIT: символ → (строка, столбец) в квадрате side×side, координаты с 0."""
+    out = np.empty(2 * x.shape[0], np.int32)
+    for i in range(x.shape[0]):
+        s = x[i]
+        if 0 <= s < m and 0 <= pos[s] < side * side:
+            out[2 * i] = pos[s] // side
+            out[2 * i + 1] = pos[s] % side
+        else:
+            out[2 * i] = -1
+            out[2 * i + 1] = -1
+    return out
+
+
+@njit(cache=True)
+def _split_dec(d, pos, m, side):
+    sym_at = np.full(side * side, -1, np.int32)
+    for s in range(m):
+        if 0 <= pos[s] < side * side:
+            sym_at[pos[s]] = s
+    n = d.shape[0] // 2
+    out = np.empty(n, np.int32)
+    for i in range(n):
+        r, c = d[2 * i], d[2 * i + 1]
+        out[i] = sym_at[r * side + c] if 0 <= r < side and 0 <= c < side else -1
+    return out
+
+
+@njit(cache=True)
+def _merge(x, sym_at, side, period, decrypt):
+    """MERGE: координаты → символы по сетке side×side. period = 0 — пары подряд; иначе, как
+    в бифиде, блок из period символов: строки — первая половина координат блока, столбцы — вторая."""
+    cells = side * side
+    if not decrypt:
+        n = x.shape[0] // 2
+        out = np.empty(n, np.int32)
+        if period <= 0:
+            for i in range(n):
+                r, c = x[2 * i], x[2 * i + 1]
+                out[i] = sym_at[r * side + c] if 0 <= r < side and 0 <= c < side else -1
+            return out
+        for start in range(0, n, period):
+            q = min(period, n - start)
+            base = 2 * start
+            for j in range(q):
+                r, c = x[base + j], x[base + q + j]
+                out[start + j] = sym_at[r * side + c] if 0 <= r < side and 0 <= c < side else -1
+        return out
+    cell_of = np.full(cells, -1, np.int32)
+    for cell in range(cells):
+        if 0 <= sym_at[cell] < cells:
+            cell_of[sym_at[cell]] = cell
+    n = x.shape[0]
+    out = np.empty(2 * n, np.int32)
+    for start in range(0, n, period if period > 0 else n + 1):
+        q = min(period, n - start) if period > 0 else n
+        for j in range(q):
+            s = x[start + j]
+            cell = cell_of[s] if 0 <= s < cells else -1
+            r = cell // side if cell >= 0 else -1
+            c = cell % side if cell >= 0 else -1
+            if period > 0:
+                out[2 * start + j] = r
+                out[2 * start + q + j] = c
+            else:
+                out[2 * (start + j)] = r
+                out[2 * (start + j) + 1] = c
+    return out
+
+
+@njit(cache=True)
+def grid_perm(n, w, write_mode, read_mode, order):
+    """GRID: запись в таблицу ширины w (0 строки, 1 змейка, 2 строки с треугольными областями),
+    чтение (0 столбцы по ключу, 1 змейка по столбцам, 2 диагонали, 3 спираль)."""
+    rows = (n + w - 1) // w
+    fill = np.full(rows * w, -1, np.int32)        # клетка → номер символа открытого текста
+    if write_mode == 2:
+        tri = disrupted_perm(n, order)             # там же заполнение по областям
+        value_at = np.empty(n, np.int32)
+        # disrupted_perm читает столбцы по ключу; восстановим номер символа в каждой клетке
+        t = 0
+        for k in range(w):
+            col = order[k]
+            r = 0
+            while r * w + col < n:
+                value_at[r * w + col] = tri[t]
+                t += 1
+                r += 1
+        for cell in range(n):
+            fill[cell] = value_at[cell]
+    else:
+        idx = 0
+        for r in range(rows):
+            count = min(w, n - r * w)
+            for j in range(count):
+                c = (count - 1 - j) if (write_mode == 1 and r % 2 == 1) else j
+                fill[r * w + c] = idx
+                idx += 1
+    perm = np.empty(n, np.int32)
+    t = 0
+    if read_mode == 0:
+        for k in range(w):
+            col = order[k]
+            r = 0
+            while r * w + col < n:
+                perm[t] = fill[r * w + col]
+                t += 1
+                r += 1
+    else:
+        route = 1 if read_mode == 1 else (2 if read_mode == 2 else 0)
+        cells = route_perm(n, w, route)
+        for i in range(n):
+            perm[i] = fill[cells[i]]
+    return perm
+
+
+@njit(cache=True)
+def block_perm(n, order):
+    b = order.shape[0]
+    perm = np.empty(n, np.int32)
+    t = 0
+    for start in range(0, n, b):
+        q = min(b, n - start)
+        for k in range(b):
+            if order[k] < q:
+                perm[t] = start + order[k]
+                t += 1
+    return perm
+
+
+@njit(cache=True)
+def reverse_perm(n, length):
+    perm = np.empty(n, np.int32)
+    t = 0
+    for start in range(0, n, length):
+        q = min(length, n - start)
+        for j in range(q):
+            perm[t] = start + q - 1 - j
+            t += 1
+    return perm
+
+
+@njit(cache=True)
+def swap_perm(n, bits):
+    perm = np.arange(n).astype(np.int32)
+    k = bits.shape[0]
+    for j in range(n // 2):
+        if bits[j % k] % 2 == 1:
+            perm[2 * j] = 2 * j + 1
+            perm[2 * j + 1] = 2 * j
+    return perm
+
+
+@njit(cache=True)
+def _nulls(x, every, m, decrypt):
+    """NULLS: после каждых every символов — пустышка (её значение берётся из соседнего символа)."""
+    every = max(2, every)
+    if not decrypt:
+        n = x.shape[0]
+        out = np.empty(n + n // every, np.int32)
+        t = 0
+        for i in range(n):
+            out[t] = x[i]
+            t += 1
+            if (i + 1) % every == 0:
+                prev = x[i] if 0 <= x[i] < m else 0
+                out[t] = (prev + (i + 1) // every) % m
+                t += 1
+        return out
+    n_out = x.shape[0]
+    n = n_out - n_out // (every + 1)
+    out = np.empty(n, np.int32)
+    t = 0
+    for i in range(n_out):
+        if i % (every + 1) != every and t < n:
+            out[t] = x[i]
+            t += 1
     return out
 
 
@@ -547,6 +781,14 @@ def stage_encrypt(op, p, key, x, m_in, m_out):
         return _gamma(x, key, m_in, p[1], p[2], False)
     if op == OP_INDICATOR:
         return _indicator_enc(x, key[:p[0]], key[p[0]:p[0] + p[1]], m_in, p[2], p[3])
+    if op == OP_ADD:
+        return _add(x, key, m_in, p[0], p[1], p[3], p[4], False)
+    if op == OP_SPLIT:
+        return _split_enc(x, key, m_in, p[1])
+    if op == OP_MERGE:
+        return _merge(x, key, p[2], p[0], False)
+    if op == OP_NULLS:
+        return _nulls(x, key[0], m_in, False)
     return _permute(x, _transposition_perm(op, p, key, x.shape[0]), False)
 
 
@@ -570,6 +812,14 @@ def stage_decrypt(op, p, key, y, m_in, m_out):
         return _gamma(y, key, m_in, p[1], p[2], True)
     if op == OP_INDICATOR:
         return _indicator_dec(y, key[:p[0]], p[1], m_in, p[2], p[3])
+    if op == OP_ADD:
+        return _add(y, key, m_in, p[0], p[1], p[3], p[4], True)
+    if op == OP_SPLIT:
+        return _split_dec(y, key, m_in, p[1])
+    if op == OP_MERGE:
+        return _merge(y, key, p[2], p[0], True)
+    if op == OP_NULLS:
+        return _nulls(y, key[0], m_in, True)
     return _permute(y, _transposition_perm(op, p, key, y.shape[0]), True)
 
 
@@ -606,13 +856,34 @@ def _swap(key, a, b):
 def stage_neighbor(op, p, key, m_in):
     """Мелкое изменение ключа на месте (для отжига)."""
     n = key.shape[0]
-    if op in (OP_SUBST, OP_HOMO, OP_FRAC, OP_COLUMNAR, OP_DISRUPTED):
+    if n == 0:
+        return
+    if op in (OP_SUBST, OP_HOMO, OP_FRAC, OP_COLUMNAR, OP_DISRUPTED, OP_MERGE, OP_GRID, OP_BLOCK):
         if n > 1:
             a = np.random.randint(n)
             b = np.random.randint(n - 1)
             if b >= a:
                 b += 1
             _swap(key, a, b)
+    elif op == OP_SPLIT:
+        if np.random.random() < 0.5 and n > 1:
+            a = np.random.randint(n)
+            b = np.random.randint(n - 1)
+            if b >= a:
+                b += 1
+            _swap(key, a, b)
+        else:
+            _move_cell(key, 0, n, p[1] * p[1], -1)
+    elif op == OP_ADD:
+        if p[1] == 4:
+            key[np.random.randint(2)] = np.random.randint(m_in)
+        else:
+            key[np.random.randint(n)] = np.random.randint(m_in)
+    elif op == OP_SWAP:
+        i = np.random.randint(n)
+        key[i] = 1 - key[i] % 2
+    elif op == OP_NULLS:
+        key[0] = 3 + np.random.randint(7)
     elif op in (OP_VIG, OP_AUTOKEY):
         key[np.random.randint(n)] = np.random.randint(m_in)
     elif op == OP_GAMMA:
@@ -653,7 +924,7 @@ def stage_move(op, p, key, m_in):
     по кругу. Без них отжиг застревает на ключе, который даёт текст, сдвинутый
     на одну букву."""
     n = key.shape[0]
-    if (op == OP_COLUMNAR or op == OP_DISRUPTED) and n > 2:
+    if (op == OP_COLUMNAR or op == OP_DISRUPTED or op == OP_GRID or op == OP_BLOCK) and n > 2:
         r = np.random.random()
         if r < 0.2:                                   # перенести один номер на другое место
             a = np.random.randint(n)
@@ -710,8 +981,22 @@ def _move_cell(key, first, n, capacity, blanks_count):
 def stage_random_key(op, p, key, m_in):
     """Случайный ключ нужной структуры (для начала отжига)."""
     n = key.shape[0]
-    if op in (OP_SUBST, OP_HOMO, OP_FRAC, OP_COLUMNAR, OP_DISRUPTED):
+    if n == 0:
+        return
+    if op in (OP_SUBST, OP_HOMO, OP_FRAC, OP_COLUMNAR, OP_DISRUPTED, OP_MERGE, OP_GRID, OP_BLOCK):
         np.random.shuffle(key)            # перестановка остаётся перестановкой (HOMO — с теми же числами кодов)
+    elif op == OP_SPLIT:
+        cells = np.random.permutation(p[1] * p[1])
+        for i in range(n):
+            key[i] = cells[i]
+    elif op == OP_ADD:
+        for i in range(n):
+            key[i] = np.random.randint(m_in)
+    elif op == OP_SWAP:
+        for i in range(n):
+            key[i] = np.random.randint(2)
+    elif op == OP_NULLS:
+        key[0] = 3 + np.random.randint(7)
     elif op in (OP_VIG, OP_AUTOKEY):
         for i in range(n):
             key[i] = np.random.randint(m_in)

@@ -16,6 +16,10 @@
       600
     ],
     "ladder.l3.repeats": 3,
-    "run.attack_budget": 18000
+    "run.attack_budget": 18000,
+    "ladder.l2.sa_iterations": 15000,
+    "ladder.l2.sa_restarts": 2,
+    "ladder.l3.sa_iterations": 20000,
+    "ladder.l3.sa_restarts": 2
   }
 }

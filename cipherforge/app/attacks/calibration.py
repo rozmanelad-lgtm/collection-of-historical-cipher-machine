@@ -151,5 +151,22 @@ def measure_speed(settings, languages=None, rng=None, repeats: int = 3, progress
     return {"seconds_per_attack": per_attack, "ms_per_10k_iterations": per_10k * 1000,
             "attacks_per_second": workers / per_attack if per_attack > 0 else 0.0,
             "workers": workers, "estimated_attacks": attacks,
-            "estimated_hours": attacks * per_attack / workers / 3600 if per_attack > 0 else 0.0,
+            "estimated_hours": estimated_seconds(settings, languages, per_attack) / workers / 3600,
             "languages": languages}
+
+
+def estimated_seconds(settings, languages, per_attack: float) -> float:
+    """Время всех атак прогона: атаки уровней 2 и 3 дороже — больше итераций и длиннее тексты."""
+    s = settings
+    level1, level2, level3 = derived.attack_counts(s, languages)
+    budget1 = s["ladder.l1.sa_iterations"] * s["ladder.l1.sa_restarts"]
+    length1 = s["ladder.l1.text_length"]
+    ratio2 = (s["ladder.l2.sa_iterations"] * s["ladder.l2.sa_restarts"] / budget1
+              * float(np.mean(s["ladder.l2.text_lengths"])) / length1)
+    ratio3 = (s["ladder.l3.sa_iterations"] * s["ladder.l3.sa_restarts"] / budget1
+              * float(np.mean(s["ladder.l3.text_lengths"])) / length1)
+    types = max(1, derived.l3_attack_types(s))
+    boosted = len(s["attacks.reserve_boost.attacks"]) if s["attacks.reserve_boost.enabled"] else 0
+    multiplier = s["attacks.reserve_boost.multiplier"]
+    ratio3 *= (types - boosted + boosted * multiplier * multiplier) / types   # усиленные — в m² дороже
+    return per_attack * (level1 + level2 * ratio2 + level3 * ratio3)

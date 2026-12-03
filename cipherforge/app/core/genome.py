@@ -6,7 +6,9 @@
 Так один шифр работает для всех выбранных языков.
 
 Типы данных между этапами: L — буквы (алфавит языка, после дробления — с
-дополнительными символами), D — цифры 0–9.
+дополнительными символами), D — цифры 0–9, C — координаты в квадрате
+(режим B: SPLIT даёт координаты, MERGE собирает из них символы; между ними
+допустимы только перестановки, поэтому координаты всегда остаются в сетке).
 """
 
 from __future__ import annotations
@@ -21,7 +23,7 @@ from app.core import kernels as K
 from app.core.alphabets import Alphabet, Grids, alphabet_from_settings, grids_for
 from app.core.keys import chain_lags
 
-LETTERS, DIGITS = "L", "D"
+LETTERS, DIGITS, COORDS = "L", "D", "C"
 
 
 class GenomeError(ValueError):
@@ -130,6 +132,7 @@ class OpSpec:
     in_kinds: tuple[str, ...] = (LETTERS,)
     param_names: tuple[str, ...] = ()
     ops_per_symbol = 1.0
+    length_param: tuple[int, str] | None = None   # (номер параметра «длина ключа», его диапазон в LangContext)
 
     def out_kind(self, in_kind: str) -> str:
         return in_kind

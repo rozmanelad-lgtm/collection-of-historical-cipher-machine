@@ -21,7 +21,8 @@ from app.attacks.sa_generic import anneal
 from app.core import kernels as K
 from app.lang.ngrams import accuracy
 
-TRANSPOSITION_OPS = (K.OP_COLUMNAR, K.OP_DISRUPTED, K.OP_ROUTE, K.OP_RAIL, K.OP_MYSZ)
+TRANSPOSITION_OPS = (K.OP_COLUMNAR, K.OP_DISRUPTED, K.OP_ROUTE, K.OP_RAIL, K.OP_MYSZ, K.OP_GRID, K.OP_BLOCK,
+                     K.OP_REVERSE, K.OP_SWAP)
 COMMUTING_OPS = (K.OP_SUBST,)     # меняются местами с любой перестановкой
 
 

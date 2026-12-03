@@ -14,7 +14,7 @@ import numpy as np
 
 from app.core import kernels as K
 from app.core.alphabets import checkerboard_blanks, polybius_dims
-from app.core.genome import (DIGITS, LETTERS, LangContext, OpSpec, log2_factorial, nearby,
+from app.core.genome import (DIGITS, LETTERS, OPS, LangContext, OpSpec, log2_factorial, nearby,
                              random_in, random_keyword, register)
 from app.core.keys import column_order, mixed_alphabet, myszkowski_labels
 
@@ -604,3 +604,11 @@ for _spec in (SubstitutionOp(), VigenereOp(), AutokeyOp(), HomophonicOp(), Polyb
               RouteOp(), RailFenceOp(), MyszkowskiOp(), IndicatorOp()):
     register(_spec)
 CLASSIC_OPS = tuple(f"A{i}" for i in range(1, 15))
+
+# Какой параметр — «длина ключа» (для мутации «изменить длину ключевого слова»).
+for _op, _param in {"A1": (0, "keyword_length"), "A2": (1, "period_range"), "A3": (0, "keyword_length"),
+                    "A4": (0, "keyword_length"), "A5": (0, "keyword_length"), "A6": (0, "keyword_length"),
+                    "A7": (2, "keyword_length"), "A8": (0, "seed_length"), "A9": (0, "width_range"),
+                    "A10": (0, "width_range"), "A11": (0, "width_range"), "A12": (0, "rails_range"),
+                    "A13": (0, "width_range"), "A14": (0, "seed_length")}.items():
+    OPS[_op].length_param = _param

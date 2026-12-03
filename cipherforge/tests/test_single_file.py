@@ -84,7 +84,11 @@ def test_single_file_contains_installer_and_library_list(single_file):
     exec(compile(header, "header", "exec"), module)       # только шапка: установщик не запускается
     assert module["_START_SOURCE"] == (ROOT / "start.py").read_text(encoding="utf-8")
     assert module["_REQUIREMENTS"] == (ROOT / "requirements.txt").read_text(encoding="utf-8")
-    assert module["_NEEDED_MODULES"] == ("PyQt6.QtWidgets", "numba", "numpy")
+    needed = module["_NEEDED_MODULES"]
+    assert needed[0] == "PyQt6.QtWidgets" and {"numba", "numpy", "deap"} <= set(needed)
+    requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8").lower()
+    for name in needed:                                      # каждую проверяемую библиотеку ставит установщик
+        assert name.split(".")[0].lower() in requirements, name
 
 
 def test_first_start_without_internet_explains_and_does_not_vanish(single_file, tmp_path):

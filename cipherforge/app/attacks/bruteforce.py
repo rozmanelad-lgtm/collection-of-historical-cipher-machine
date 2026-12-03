@@ -17,8 +17,18 @@ from app.lang.ngrams import accuracy, score_codes
 
 def stage_space(op: int, params, key_length: int, m_in: int) -> int:
     """Число ключей этапа для перебора; −1 — слишком много или не перебирается."""
-    if op in (K.OP_COLUMNAR, K.OP_DISRUPTED):
+    if op in (K.OP_COLUMNAR, K.OP_DISRUPTED, K.OP_GRID, K.OP_BLOCK):
         return int(np.prod(np.arange(1, key_length + 1, dtype=np.float64))) if key_length <= 12 else -1
+    if op == K.OP_REVERSE:
+        return 1
+    if op == K.OP_SWAP:
+        return 2 ** key_length if key_length <= 20 else -1
+    if op == K.OP_NULLS:
+        return 7
+    if op == K.OP_ADD:
+        if params[1] == 4:
+            return m_in * m_in
+        return m_in ** key_length if key_length <= 6 else -1
     if op == K.OP_ROUTE:
         return K.ROUTES
     if op == K.OP_RAIL:
@@ -28,7 +38,7 @@ def stage_space(op: int, params, key_length: int, m_in: int) -> int:
     if op in (K.OP_VIG, K.OP_AUTOKEY):
         return m_in ** key_length if key_length <= 6 else -1
     if op == K.OP_GAMMA:
-        return 10 ** key_length if key_length <= 9 else -1
+        return m_in ** key_length if m_in ** key_length <= 2 ** 30 else -1
     if op == K.OP_INDICATOR:
         main = int(params[0])
         return m_in ** main if main <= 6 else -1
@@ -38,7 +48,7 @@ def stage_space(op: int, params, key_length: int, m_in: int) -> int:
 @njit(cache=True)
 def _key_from_index(op, p, key, index, m_in):
     n = key.shape[0]
-    if op == K.OP_COLUMNAR or op == K.OP_DISRUPTED:     # перестановка по номеру (факториальная система)
+    if op == K.OP_COLUMNAR or op == K.OP_DISRUPTED or op == K.OP_GRID or op == K.OP_BLOCK:  # по номеру
         pool = np.arange(n).astype(np.int32)
         size = n
         for i in range(n):
@@ -61,10 +71,16 @@ def _key_from_index(op, p, key, index, m_in):
         for i in range(n):
             key[i] = index % m_in
             index //= m_in
-    elif op == K.OP_GAMMA:
+    elif op == K.OP_GAMMA or op == K.OP_ADD:
         for i in range(n):
-            key[i] = index % 10
-            index //= 10
+            key[i] = index % m_in
+            index //= m_in
+    elif op == K.OP_SWAP:
+        for i in range(n):
+            key[i] = index % 2
+            index //= 2
+    elif op == K.OP_NULLS:
+        key[0] = 3 + index
     elif op == K.OP_INDICATOR:
         for i in range(p[0]):
             key[i] = index % m_in
@@ -96,14 +112,29 @@ def brute_force(ct, ops, params, keys0, offsets, sizes, spaces, total, logp, lm_
 
 # ------------------------------------------------------------------ обвязка атаки T7
 
+def stage_spaces(pipeline) -> tuple[list[int], str]:
+    """Число ключей каждого этапа; при неперебираемом этапе — ([], его операция)."""
+    spaces = []
+    for i in range(len(pipeline.specs)):
+        space = stage_space(int(pipeline.ops[i]), pipeline.params[i],
+                            int(pipeline.offsets[i + 1] - pipeline.offsets[i]), int(pipeline.sizes[i]))
+        if space < 0:
+            return [], pipeline.genome.stages[i].op
+        spaces.append(space)
+    return spaces, ""
+
+
+def brute_force_total(pipeline) -> float:
+    """Сколько ключей перебирать (−1 — перебор невозможен)."""
+    spaces, _ = stage_spaces(pipeline)
+    return float(np.prod(np.asarray(spaces, dtype=np.float64))) if spaces else -1.0
+
+
 def attack_t7(trial, data, settings, level, rng, boost=1.0):
     p = trial.pipeline
-    spaces = []
-    for i in range(len(p.specs)):
-        space = stage_space(int(p.ops[i]), p.params[i], int(p.offsets[i + 1] - p.offsets[i]), int(p.sizes[i]))
-        if space < 0:
-            return not_applicable("T7", data.lang, f"у этапа {p.genome.stages[i].op} слишком много ключей")
-        spaces.append(space)
+    spaces, blocker = stage_spaces(p)
+    if not spaces:
+        return not_applicable("T7", data.lang, f"у этапа {blocker} слишком много ключей")
     total = int(np.prod(np.asarray(spaces, dtype=np.float64)))
     if total > 2 ** settings["attacks.T7.max_keyspace_bits"]:
         return not_applicable("T7", data.lang, f"ключей больше 2^{settings['attacks.T7.max_keyspace_bits']}")

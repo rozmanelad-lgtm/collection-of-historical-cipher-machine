@@ -19,6 +19,7 @@ from app.core.alphabets import LANGUAGE_NAMES
 from app.core.display import format_material, format_stream, parse_material, parse_stream, stage_title
 from app.core.genome import OPS, Genome, GenomeError, Stage, build_pipeline, make_context
 from app.core.normalize import clean, decode
+from app.core import atoms
 from app.core.ops_classic import classic
 from app.evolve.benchmarks import BENCHMARKS
 from app.gui.attack_views import AttackPanel
@@ -52,7 +53,7 @@ class TryTab(InfoTab):
         self.chain = QLineEdit()
         self.chain.setToolTip("Цепочка этапов: операция(параметры) через «|», например A6(8)|A9(9).")
         self.add_op = QComboBox()
-        for op in classic.CLASSIC_OPS:
+        for op in classic.CLASSIC_OPS + atoms.ATOM_OPS:
             self.add_op.addItem(f"{op} {OPS[op].names['ru']}", op)
         add_button = QPushButton("Добавить этап")
         add_button.clicked.connect(self.append_stage)
@@ -134,11 +135,17 @@ class TryTab(InfoTab):
         self.chain.setText(genome.canonical().split(":", 1)[1])
         self.rebuild()
 
+    def parsed(self) -> Genome:
+        """Цепочка из поля; режим B, если в ней есть атомы."""
+        body = self.chain.text().strip()
+        mode = "B" if any(part.strip().startswith("B") for part in body.split("|")) else "A"
+        return Genome.parse(f"{mode}:{body}")
+
     def current_chain(self) -> tuple[str, str] | None:
         """(цепочка, язык) для проверки атаками или None, если цепочка не годится."""
         if self.pipeline is None:
             return None
-        return self.pipeline.genome.canonical().split(":", 1)[1], self.language.currentData()
+        return self.pipeline.genome.canonical(), self.language.currentData()
 
     def shutdown(self) -> None:
         self.attacks.shutdown()
@@ -159,7 +166,7 @@ class TryTab(InfoTab):
 
     def rebuild(self) -> None:
         try:
-            genome = Genome.parse("A:" + self.chain.text().strip())
+            genome = self.parsed()
             self.pipeline = build_pipeline(genome, self.context())
         except (GenomeError, ValueError, KeyError) as exc:
             self.pipeline = None

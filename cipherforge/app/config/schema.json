@@ -98,6 +98,14 @@
     "tab": "methods",
     "group": "methods.mode_a"
   },
+  "mode_a.template": {
+    "type": "string",
+    "min_length": 0,
+    "max_length": 200,
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.mode_a"
+  },
   "mode_a.ops.A1.enabled": {
     "type": "bool",
     "level": "advanced",
@@ -333,6 +341,78 @@
     "level": "advanced",
     "tab": "methods",
     "group": "methods.mode_b"
+  },
+  "mode_b.atoms.B1.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.atoms"
+  },
+  "mode_b.atoms.B2.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.atoms"
+  },
+  "mode_b.atoms.B3.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.atoms"
+  },
+  "mode_b.atoms.B4.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.atoms"
+  },
+  "mode_b.atoms.B5.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.atoms"
+  },
+  "mode_b.atoms.B6.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.atoms"
+  },
+  "mode_b.atoms.B7.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.atoms"
+  },
+  "mode_b.atoms.B8.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.atoms"
+  },
+  "mode_b.atoms.B9.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.atoms"
+  },
+  "mode_b.atoms.B10.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.atoms"
+  },
+  "mode_b.atoms.B11.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.atoms"
+  },
+  "mode_b.atoms.B12.enabled": {
+    "type": "bool",
+    "level": "advanced",
+    "tab": "methods",
+    "group": "methods.atoms"
   },
   "genome.allow_digit_ciphertext": {
     "type": "bool",
@@ -972,6 +1052,14 @@
   },
   "ladder.l3.known_param_sizes": {
     "type": "bool",
+    "level": "advanced",
+    "tab": "attacks",
+    "group": "attacks.l3"
+  },
+  "ladder.l3.per_language_finalists": {
+    "type": "int",
+    "min": 0,
+    "max": 20,
     "level": "advanced",
     "tab": "attacks",
     "group": "attacks.l3"

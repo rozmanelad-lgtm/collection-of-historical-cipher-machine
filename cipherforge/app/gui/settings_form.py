@@ -35,6 +35,7 @@ class SettingsHub(QObject):
     def __init__(self, settings: Settings):
         super().__init__()
         self.settings = settings
+        self.runs = None                 # управление прогоном (его ставит главное окно)
 
     def set(self, key: str, value) -> str | None:
         """Ставит значение. Возвращает текст ошибки или None."""

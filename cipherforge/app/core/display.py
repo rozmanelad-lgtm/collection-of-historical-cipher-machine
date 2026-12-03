@@ -11,7 +11,7 @@ import re
 
 import numpy as np
 
-from app.core.genome import DIGITS, LangContext, OpSpec
+from app.core.genome import COORDS, DIGITS, LangContext, OpSpec
 from app.core.normalize import clean
 
 EXTRA_GLYPHS = "0123456789αβγδεζηθικλμνξοπρστυφχψωΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ"
@@ -20,7 +20,7 @@ VARIANT_NAMES = ("Виженер", "Бофор", "вариант Бофора")
 
 
 def stream_symbols(ctx: LangContext, kind: str, size: int) -> str:
-    if kind == DIGITS:
+    if kind in (DIGITS, COORDS):
         return "0123456789"
     return ctx.alphabet.symbols + EXTRA_GLYPHS[:max(0, size - ctx.size)]
 
@@ -28,7 +28,7 @@ def stream_symbols(ctx: LangContext, kind: str, size: int) -> str:
 def format_stream(codes, ctx: LangContext, kind: str, size: int, group: int = 5) -> str:
     symbols = stream_symbols(ctx, kind, size)
     text = "".join(symbols[c] if 0 <= c < len(symbols) else "?" for c in np.asarray(codes))
-    if kind == DIGITS and group:
+    if kind in (DIGITS, COORDS) and group:
         text = " ".join(text[i:i + group] for i in range(0, len(text), group))
     return text
 
@@ -38,7 +38,7 @@ def parse_stream(text: str, ctx: LangContext, kind: str, size: int) -> np.ndarra
     symbols = stream_symbols(ctx, kind, size)
     index = {ch: i for i, ch in enumerate(symbols)}
     text = re.sub(r"\s+", "", text)
-    if kind != DIGITS and ctx.lang != "he":
+    if kind not in (DIGITS, COORDS) and ctx.lang != "he":
         text = text.upper()
     unknown = sorted({ch for ch in text if ch not in index})
     if unknown:
@@ -50,7 +50,7 @@ def parse_stream(text: str, ctx: LangContext, kind: str, size: int) -> np.ndarra
 
 FIELD_TITLES = {"keyword": "ключевое слово", "digits": "цифры", "blanks": "пустые клетки",
                 "route": "маршрут (0–3)", "offset": "сдвиг", "main": "основной ключ",
-                "group": "индикатор"}
+                "group": "индикатор", "counter": "счётчик a, b", "every": "пустышка через"}
 
 
 def format_material(material: dict, ctx: LangContext, kind: str, size: int) -> str:
@@ -63,6 +63,8 @@ def format_material(material: dict, ctx: LangContext, kind: str, size: int) -> s
             text = "".join(str(int(c)) for c in value)
         elif name in ("main", "group"):
             text = format_stream(value, ctx, kind, size, group=0)
+        elif name == "counter":
+            text = ", ".join(str(int(c)) for c in value)
         else:
             text = str(value)
         parts.append(f"{FIELD_TITLES.get(name, name)}: {text}")
@@ -97,6 +99,11 @@ def parse_material(text: str, template: dict, ctx: LangContext, kind: str, size:
             material[name] = np.asarray(digits, dtype=np.int32)
         elif name in ("main", "group"):
             material[name] = parse_stream(value, ctx, kind, size)
+        elif name == "counter":
+            numbers = [int(v) for v in re.findall(r"\d+", value)]
+            if len(numbers) < 2:
+                raise ValueError("для счётчика нужны два числа a, b")
+            material[name] = np.asarray(numbers[:2], dtype=np.int32)
         else:
             material[name] = int(re.sub(r"\D", "", value) or "0")
     return material

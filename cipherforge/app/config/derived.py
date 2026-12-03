@@ -26,6 +26,17 @@ def l3_attack_types(s) -> int:
     return count
 
 
+def attack_counts(s, languages=None) -> tuple[int, int, int]:
+    """Атак на уровнях 1, 2 и 3 (с учётом языков и перезапусков)."""
+    langs = len(s["run.languages"] if languages is None else languages)
+    level1 = total_runs(s) * s["ladder.l1.attacks_per_run"]
+    level2 = l2_candidates(s) * s["ga.generations"] * s["ladder.l2.extra_attacks"]
+    level3 = (s["ladder.l3.max_finalists"] * l3_attack_types(s)
+              * len(s["ladder.l3.text_lengths"]) * s["ladder.l3.repeats"])
+    factor = langs * s["ga.restarts"]
+    return level1 * factor, level2 * factor, level3 * factor
+
+
 def estimate_attacks(s, languages=None) -> int:
     """Ориентировочное число атак за весь прогон (как в таблице раздела 17).
 
@@ -34,9 +45,4 @@ def estimate_attacks(s, languages=None) -> int:
     Уровень 3: финалисты × типы атак × длины текста × повторы.
     Всё — на каждом выбранном языке и для каждого перезапуска.
     """
-    langs = len(s["run.languages"] if languages is None else languages)
-    level1 = total_runs(s) * s["ladder.l1.attacks_per_run"]
-    level2 = l2_candidates(s) * s["ga.generations"] * s["ladder.l2.extra_attacks"]
-    level3 = (s["ladder.l3.max_finalists"] * l3_attack_types(s)
-              * len(s["ladder.l3.text_lengths"]) * s["ladder.l3.repeats"])
-    return (level1 + level2 + level3) * langs * s["ga.restarts"]
+    return sum(attack_counts(s, languages))

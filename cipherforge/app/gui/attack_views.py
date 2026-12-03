@@ -141,6 +141,7 @@ class CalibrationPanel(TaskPanel):
         super().__init__(parent)
         self.settings = settings
         self.report: dict | None = None
+        self.last_speed: dict | None = None
         box = QGroupBox("Проверка оценщика и скорости")
         layout = QVBoxLayout(box)
         row = QHBoxLayout()
@@ -240,6 +241,7 @@ class CalibrationPanel(TaskPanel):
         self.table.setItem(r, 3 + len(attacks), cell("да" if passed else "нет", GOOD if passed else BAD))
 
     def show_speed(self, result: dict) -> None:
+        self.last_speed = result
         hours = result["estimated_hours"]
         text = (f"Скорость: отжиг — {result['ms_per_10k_iterations']:.0f} мс на 10 000 шагов (текст 300 букв); "
                 f"атака уровня 1 — {result['seconds_per_attack'] * 1000:.0f} мс. Процессов: {result['workers']}, "
